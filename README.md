@@ -19,7 +19,7 @@ cp docs/deploy.env.example .env   # y completá los valores
 docker compose up -d --build
 ```
 
-Levanta, en orden: la base, **MinIO** (bucket listo), las **migraciones hasta
+Levanta, en orden: la base, **RustFS** (bucket listo), las **migraciones hasta
 terminar**, la API, el cliente web y el **edge** (un solo origin en
 `WEB_PORT`). Nada arranca hasta que lo que necesita está sano.
 
@@ -84,9 +84,9 @@ que conviene encontrar acá y no en producción.
 el limitador de intentos cuenta en su memoria: escalar a más réplicas necesita
 antes la decisión del almacén compartido (TRD §5.2). Está dicho en el compose.
 
-**La URL de la API se hornea en el bundle web.** Expo inserta las variables
+**Las URL de API y web se hornean en el bundle web.** Expo inserta las variables
 `EXPO_PUBLIC_*` en tiempo de build, así que es una imagen por entorno.
-Cambiar `EXPO_PUBLIC_API_URL` implica reconstruir (`docker compose up -d --build`)
+Cambiar `EXPO_PUBLIC_API_URL` o `EXPO_PUBLIC_WEB_URL` implica reconstruir (`docker compose up -d --build`)
 — es la consecuencia honesta de un export estático, no algo que se arregle con
 un placeholder que nadie recuerda reemplazar. Un `.env` nuevo no alcanza.
 
@@ -117,7 +117,7 @@ Application → Cookies: `ilia_session` e `ilia_refresh`, las dos `HttpOnly`.
 Application → Local Storage: sin `access_token` ni `refresh_token`. El cuerpo
 de login/register en web trae solo el perfil.
 
-**Media en MinIO (S3).** El compose no usa storage local. Firmas path-style;
+**Media en RustFS (S3).** El compose no usa storage local. Firmas path-style;
 `ILIA_STORAGE_ENDPOINT` es la URL que el navegador alcanza (p. ej.
 `http://localhost:9000`). AWS/R2/Spaces: mismo `ILIA_STORAGE_PROVIDER=s3`, otro
 endpoint.
@@ -177,9 +177,9 @@ PDF de certificado, etc.) sigue explícito.
 | Persistencia | ✅ PostgreSQL 17 + SQLAlchemy async + Alembic. Tablas `app_user` y `cohort` |
 | Catálogo — backend y cliente | ✅ Público. Filtros, búsqueda, paginación por cursor y detalle con temario |
 | Inscripción y progreso — backend y cliente | ✅ Inscripción con código de cohorte, "Mis cursos", marcado de lecciones y punto de retomada |
-| Visor de lección | ✅ Texto y navegación por el temario. Reproductor de vídeo pendiente |
+| Visor de lección | ✅ Texto, navegación por temario y reproductor multiplataforma. Los videos deben estar cargados en el almacenamiento del entorno |
 | Laboratorio IA y motor de EVALs | ✅ Grafo `RunEvaluation` (Python). Adaptadores de LLM listos. Default `local-stub` hasta `ILIA_LLM_PROVIDER` |
-| Certificados | ✅ Emisión por criterios, código antifalsificación y **verificación pública sin cuenta**. **Sin PDF descargable** en Fase 1. Revocación de admin auditada |
+| Certificados | ✅ Emisión por criterios, código antifalsificación, **verificación pública sin cuenta** y PDF para guardar/imprimir. Revocación de admin auditada |
 | Foro | ✅ Discusiones por curso, respuestas y moderación con alcance por instructor |
 | Freemium — planes, cupos y los cuatro gates | ✅ Números como datos editables, no constantes |
 | Instructor — autoría, publicación, revisión y roster | ✅ Backend y cliente |
@@ -210,7 +210,7 @@ Detalle en [`apps/api/README.md`](apps/api/README.md) y
    `deepseek` · `openai-compatible`). Pegá `ILIA_LLM_PROVIDER` +
    `ILIA_LLM_API_KEY` en `.env` cuando la tengas; hasta entonces el stub.
 5. ~~**Cohortes.**~~ ✅ create en admin + join en inscripción.
-6. ~~**Storage de media.**~~ ✅ MinIO (S3) en el compose; no local.
+6. ~~**Storage de media.**~~ ✅ RustFS (S3-compatible) en el compose; no local.
 
 ## Documentación
 

@@ -3,7 +3,7 @@
 # Topology (decided for the first charla): **same host**. A reverse proxy
 # (`edge`) serves the web UI and the API under one origin so cookie
 # `httpOnly` sessions work with an empty `ILIA_COOKIE_DOMAIN`. Media lives
-# on MinIO (S3 API) on a separate published port — signed URLs do not need
+# on RustFS (S3 API) on a separate published port — signed URLs do not need
 # the session cookie.
 #
 # Not a production topology for a municipality: there is one API container,
@@ -12,8 +12,8 @@
 # (TRD §5.2) first — `docs/` says so, and so does `apps/api/README.md`.
 #
 # What it does give: the same images CI builds, the migrations applied
-# before anything serves, MinIO instead of local storage, and nothing
-# starting until what it depends on is healthy.
+# before anything serves, S3-compatible object storage instead of local
+# storage, and nothing starting until what it depends on is healthy.
 
 services:
   db:
@@ -31,34 +31,44 @@ services:
       retries: 10
     restart: unless-stopped
 
-  minio:
-    image: minio/minio:latest
-    command: ['server', '/data', '--console-address', ':9001']
+  rustfs:
+    image: rustfs/rustfs:1.0.5
+    command: ['/data']
     environment:
-      MINIO_ROOT_USER: ${ILIA_STORAGE_ACCESS_KEY:?set ILIA_STORAGE_ACCESS_KEY}
-      MINIO_ROOT_PASSWORD: ${ILIA_STORAGE_SECRET_KEY:?set ILIA_STORAGE_SECRET_KEY}
+      RUSTFS_ACCESS_KEY: ${ILIA_STORAGE_ACCESS_KEY:?set ILIA_STORAGE_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${ILIA_STORAGE_SECRET_KEY:?set ILIA_STORAGE_SECRET_KEY}
+      RUSTFS_ADDRESS: ':9000'
+      RUSTFS_CONSOLE_ADDRESS: ':9001'
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      RUSTFS_OBS_LOGGER_LEVEL: error
     volumes:
-      - ilia-minio-data:/data
+      - ilia-object-data:/data
     ports:
       # Browser-reachable: signed URLs use this host (see ILIA_STORAGE_ENDPOINT).
-      - '${MINIO_API_PORT:-9000}:9000'
-      - '${MINIO_CONSOLE_PORT:-9001}:9001'
-    # No HEALTHCHECK: the server image has no curl/mc. `minio-init` retries
-    # until the API accepts credentials.
+      - '${OBJECT_STORAGE_API_PORT:-9000}:9000'
+      - '${OBJECT_STORAGE_CONSOLE_PORT:-9001}:9001'
     restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'curl', '--fail', 'http://127.0.0.1:9000/health']
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
-  minio-init:
-    image: minio/mc:latest
+  storage-init:
+    image: public.ecr.aws/aws-cli/aws-cli:latest
+    entrypoint: ['/bin/sh', '/init/init-bucket.sh']
     environment:
-      MINIO_ENDPOINT: http://minio:9000
-      ILIA_STORAGE_ACCESS_KEY: ${ILIA_STORAGE_ACCESS_KEY:?set ILIA_STORAGE_ACCESS_KEY}
-      ILIA_STORAGE_SECRET_KEY: ${ILIA_STORAGE_SECRET_KEY:?set ILIA_STORAGE_SECRET_KEY}
+      AWS_ACCESS_KEY_ID: ${ILIA_STORAGE_ACCESS_KEY:?set ILIA_STORAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${ILIA_STORAGE_SECRET_KEY:?set ILIA_STORAGE_SECRET_KEY}
+      AWS_DEFAULT_REGION: ${ILIA_STORAGE_REGION:-us-east-1}
+      AWS_EC2_METADATA_DISABLED: 'true'
+      S3_ENDPOINT: http://rustfs:9000
       ILIA_STORAGE_BUCKET: ${ILIA_STORAGE_BUCKET:-ilia}
     volumes:
-      - ./deploy/minio/init-bucket.sh:/init/init-bucket.sh:ro
-    entrypoint: ['/bin/sh', '/init/init-bucket.sh']
+      - ./deploy/storage/init-bucket.sh:/init/init-bucket.sh:ro
     depends_on:
-      - minio
+      rustfs:
+        condition: service_healthy
     restart: 'no'
 
   # Migrations run once, to completion, before the API starts. Letting the API
@@ -118,7 +128,7 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-      minio-init:
+      storage-init:
         condition: service_completed_successfully
     read_only: true
     tmpfs:
@@ -133,6 +143,8 @@ services:
       args:
         # Same origin as the edge. Paths are `/api/v1/...` under this base.
         EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:?set EXPO_PUBLIC_API_URL}
+        # Public origin used by native certificate QR/share links.
+        EXPO_PUBLIC_WEB_URL: ${EXPO_PUBLIC_WEB_URL:?set EXPO_PUBLIC_WEB_URL}
     expose:
       - '80'
     depends_on:
@@ -169,4 +181,4 @@ services:
 
 volumes:
   ilia-db-data:
-  ilia-minio-data:
+  ilia-object-data:

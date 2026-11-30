@@ -83,7 +83,7 @@ class Settings(BaseSettings):
     # Where lesson media lives. Empty runs the local adapter, which serves files
     # from the API and is for development only.
     #
-    # `s3` covers anything speaking the S3 API — AWS, Cloudflare R2, MinIO,
+    # `s3` covers anything speaking the S3 API — AWS, Cloudflare R2, RustFS,
     # DigitalOcean Spaces, Backblaze B2 — with `storage_endpoint` set for the
     # ones that are not AWS.
     storage_provider: str = ""

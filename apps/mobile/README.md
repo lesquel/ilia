@@ -140,19 +140,16 @@ componentes pensados para un teléfono. Es un costo asumido, no un descuido.
 - **Fuentes.** Los tokens declaran Barlow y Barlow Condensed, pero todavía no se
   empaquetan como assets. Hasta que se haga, el sistema usa su fallback. No
   pueden depender de la red: los docentes tienen datos limitados.
-- **Almacenamiento del token.** En móvil va al almacén seguro del sistema; en
-  web, `localStorage` lo expone a XSS. La alternativa es una cookie `httpOnly`,
-  que implica una estrategia de sesión distinta en el backend. `AuthTokenProvider`
-  en `core/api/http-client.ts` es el punto donde esa decisión se materializa.
+- **Sesión.** En móvil los tokens van al almacén seguro del sistema; en web la
+  sesión usa cookies `httpOnly` (`ilia_session`, `ilia_refresh`). El transporte
+  queda resuelto en `apps/api/app/features/auth/interface/transport.py`.
 - **Peso del bundle.** El primer export de web pesa 1.2 MB. El TRD ya lo marcaba
   como riesgo (T9): toca carga diferida por ruta, sobre todo en instructor y
   admin, que el estudiante nunca abre.
 - **Iconos y splash** siguen siendo los de la plantilla de Expo.
-- **Sin autoguardado del borrador del prompt.** El TRD §4.4 lo pide para móvil, y
-  tiene razón: escribir un prompt largo en un teclado de celular y perderlo es
-  una razón para no volver. Necesita el mismo patrón de resolución por
-  plataforma que `token-store` (`localStorage` en web, almacenamiento asíncrono
-  en nativo).
+- **Autoguardado del borrador del prompt.** Ya implementado con escritura
+  diferida y recuperación del texto en web y móvil; se borra al cerrar sesión
+  para no dejar datos de estudiantes en un dispositivo compartido.
 - **Sin dictado por voz** (TRD §4.4, marcado como *[A confirmar]*).
 
 ## Endpoints sin cliente
@@ -291,9 +288,9 @@ comprobando otra cosa que la que creés.
   backend (correo válido, nombre 1–120, contraseña ≥ 8). La regla se muestra
   antes de enviar, no como error del servidor después del viaje de ida y vuelta.
 - Hay un botón **Mostrar/Ocultar** en lugar de un campo "repetí la contraseña".
-  Todavía no existe endpoint de recuperación, así que un error de tipeo deja la
-  cuenta inaccesible para siempre: dejar leer lo que se escribió atrapa eso
-  mejor que pedir escribir el mismo error dos veces.
+  La recuperación está disponible mediante un código emitido por un instructor
+  o administrador; el envío automático por correo sigue pendiente de configurar
+  un proveedor transaccional.
 - `/login` y `/register` van envueltas en `GuestOnly`. Sin eso, alguien con
   sesión abierta puede registrar una segunda cuenta y reemplazar en silencio la
   sesión en curso — en una computadora compartida, a nombre de otra persona.

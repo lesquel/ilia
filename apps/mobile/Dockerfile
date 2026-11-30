@@ -19,6 +19,8 @@ COPY . .
 # with a placeholder nobody remembers to replace.
 ARG EXPO_PUBLIC_API_URL
 ENV EXPO_PUBLIC_API_URL=${EXPO_PUBLIC_API_URL}
+ARG EXPO_PUBLIC_WEB_URL
+ENV EXPO_PUBLIC_WEB_URL=${EXPO_PUBLIC_WEB_URL}
 
 RUN npx expo export --platform web --output-dir dist
 
