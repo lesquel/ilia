@@ -52,16 +52,16 @@ Notas del stub **no** certificar.
 
 ## Almacenamiento
 
-**Decidido: MinIO (API S3) en el compose.** El adaptador local no se usa en el
-piloto. Variables: `ILIA_STORAGE_*` apuntando al puerto publicado de MinIO
-(`http://localhost:9000` en local). El mismo adaptador sirve para AWS/R2/Spaces
-cambiando el endpoint.
+**Decidido: almacenamiento S3-compatible en el compose.** El compose usa RustFS
+con persistencia en volumen y bucket privado listo antes de iniciar la API. Las
+variables `ILIA_STORAGE_*` apuntan al puerto publicado (`http://localhost:9000`
+en local). El mismo adaptador sirve para AWS/R2/Spaces cambiando el endpoint.
 
 ## Certificación
 
-Para la primera charla: código + verificación pública. No se escribe
-«oficial». No hay PDF. El umbral de emisión se queda como está en el
-producto; la copia no promete ministerio ni descarga.
+Para la primera charla: código verificable y PDF guardado o impreso desde el
+cliente. No se escribe «oficial». El PDF conserva los criterios de emisión
+actuales; no cambia el umbral ni añade una acreditación ministerial.
 
 ## Videos
 

@@ -93,7 +93,7 @@ Se definen **tres roles**. Los permisos son acumulativos hacia arriba salvo dond
 - Recibe puntuación y feedback de cada entrega.
 - Participa en foros por módulo.
 - Entrega proyecto final.
-- Obtiene certificado como **código verificable** (verificación pública; sin PDF en Fase 1).
+- Obtiene un **reconocimiento de finalización** con código verificable y PDF imprimible; no equivale a una acreditación oficial ni profesional.
 - Ve su progreso y ritmo de estudio.
 
 ### 5.2 Docente / instructor de la plataforma
@@ -191,7 +191,7 @@ En la práctica esto significa que **habrá pantallas que se escriban dos veces*
 - Las publicaciones del foro son de texto (hilo y respuestas); los avatares de perfil no son imágenes adjuntas a una publicación.
 
 **Certificados**
-- Emisión al cumplir criterios y **verificación pública por código**. Fase 1: **no hay PDF descargable** ni copia «oficial» ante terceros — alineado a `apps/api/app/features/certificates/interface/router.py` y `docs/pilot-charla.md`.
+- Emisión al cumplir los criterios configurados, **verificación pública por código** y PDF imprimible desde el cliente. No se presenta como una copia «oficial» ante terceros.
 
 **Freemium**
 - Ruta básica gratuita con cupo limitado de evaluaciones; contenido avanzado y certificación de pago. **[A confirmar los límites exactos]**
@@ -225,7 +225,7 @@ En la práctica esto significa que **habrá pantallas que se escriban dos veces*
 | E-06 | Como docente quiero entender por qué me puntuaron así. | El resultado desglosa cada dimensión con una razón, no solo un número. |
 | E-07 | Como docente quiero preguntar dudas a otros participantes. | Puedo abrir un hilo y responder en el foro del módulo. |
 | E-09 | Como docente quiero encontrar los foros de mis cursos y reconocer a quienes participan. | Comunidad lista los foros de mi cohorte por módulo (o el foro general si mi inscripción no tiene cohorte); desde la autoría puedo abrir un perfil interno con actividad reciente solo de espacios que puedo leer. |
-| E-08 | Como docente quiero **acreditar** que completé el curso. | Tras cumplir criterios, recibo un **código**; cualquiera lo comprueba en verificación pública **sin cuenta**. No hay PDF en Fase 1. |
+| E-08 | Como docente quiero mostrar que completé el curso. | Tras cumplir los criterios vigentes, recibo un certificado con **código verificable sin cuenta** y puedo guardarlo/imprimirlo como PDF. |
 
 ### Instructor
 
@@ -287,9 +287,10 @@ Quiero ser explícito porque afecta a la credibilidad de la certificación:
 ## 10. Certificación
 
 - Criterios de emisión propuestos: completar el 100% de lecciones obligatorias + superar el umbral de puntuación en las actividades evaluadas + entregar proyecto final. **[A confirmar el umbral]**
-- **Fase 1 (corte enviado):** el certificado es un **código antifalsificación** + página de **verificación pública** (`GET /api/v1/certificates/verify/{code}`). No hay endpoint de descarga ni generación de PDF en el backend. La app no promete «oficial» ni «descarga» en copy de certificados (`apps/mobile/src/features/certificates/domain/copy.ts`).
+- El certificado es un **reconocimiento de finalización del curso**: refleja que la persona cumplió las lecciones y actividades que el curso tiene configuradas. No declara dominio profesional ni aprobación ministerial; el umbral exacto de cada curso sigue gobernado por sus criterios configurados.
+- El código se comprueba sin cuenta con `GET /api/v1/certificates/verify/{code}`. El cliente prepara el PDF A4 apaisado para guardar/imprimir (nativo: genera el archivo y abre el menú del sistema; web: abre la vista de impresión para elegir «Guardar como PDF»). El QR se incluye cuando hay un origen de verificación configurado. No se añade endpoint, cola ni almacenamiento de PDF en el backend.
 
-**Decisión de producto pendiente (no bloquea el piloto):** ¿en una fase posterior hace falta **PDF descargable** (diseño, almacenamiento, cola)? Hoy el valor demostrable es la verificación sin cuenta.
+**Decisión para el piloto:** incluir el PDF como formato imprimible del mismo reconocimiento; no cambia los criterios de emisión ni su significado.
 
 **Pregunta abierta con la Alcaldía:** en la reunión se habló de **"certificaciones oficiales"**. Hay que aclarar con Eduardo qué significa "oficial" en el acuerdo — **la plataforma no usa esa palabra en la UI** hasta tener respuesta. No confundir con un PDF bonito.
 
@@ -351,7 +352,7 @@ Solo dos fechas salen de la reunión; el resto es propuesta.
 | R3 | El evaluador automático puntúa mal y se pierde credibilidad | Alto | Calibración con muestra humana + override del instructor |
 | R4 | Costo de tokens crece más rápido que los ingresos | Medio-alto | Cupos, límite de tokens por entrega, monitoreo de consumo desde el día 1 |
 | R5 | Duplicación de esfuerzo al mantener la capa de presentación en móvil y web | Medio | Compartir dominio, datos y casos de uso al 100%; aceptar pantallas separadas donde convenga (§6) |
-| R6 | Ambigüedad sobre qué significa certificación "oficial" | Medio | No prometer «oficial» en la app; aclarar con la Alcaldía. Fase 1 = código verificable, no PDF |
+| R6 | Ambigüedad sobre qué significa certificación "oficial" | Medio | No prometer «oficial» en la app; aclarar con la Alcaldía. El piloto da un reconocimiento de finalización con código verificable y PDF |
 | R7 | El equipo son estudiantes con disponibilidad limitada | Medio | Roles definidos y alcance de MVP recortado |
 | R8 | Datos personales de docentes | Medio | Ver TRD §11 |
 
@@ -360,7 +361,7 @@ Solo dos fechas salen de la reunión; el resto es propuesta.
 ## 15. Preguntas abiertas
 
 1. ¿La creación de cursos estará disponible también en móvil, o solo en web? (§6)
-2. ¿Qué significa exactamente "certificación oficial" en el acuerdo con la Alcaldía? *(La UI no dice «oficial»; Fase 1 no incluye PDF.)*
+2. ¿Qué significa exactamente "certificación oficial" en el acuerdo con la Alcaldía? *(La UI no dice «oficial»; el piloto sí incluye un PDF imprimible del reconocimiento de finalización.)*
 3. ¿Cuántos reintentos por actividad y con qué efecto sobre la nota?
 4. ¿Cuál es el cupo del tier gratuito y el precio del tier pago?
 5. ¿El curso inicial para docentes replica la metodología ya validada de Eduardo (prompting + NotebookLM aplicado a tareas docentes)? Sería lo lógico, pero no está decidido.
