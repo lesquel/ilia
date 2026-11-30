@@ -8,27 +8,30 @@ import {
   certificateCopyIsHonest,
 } from './copy';
 
-describe('first-charla certificate copy', () => {
+describe('certificate copy', () => {
   it.each([
     CERTIFICATE_PROOF,
     PLAN_BLOCKS_CERTIFICATE,
     CERTIFICATE_PLAN_FEATURE,
     PLAN_PRO_DESCRIPTION,
-  ])('does not promise an official or downloadable credential: %s', (line) => {
+  ])('does not promise ministry or professional accreditation: %s', (line) => {
     expect(certificateCopyIsHonest(line)).toBe(true);
   });
 
-  it('rejects a plan description that still promises a download', () => {
+  it('rejects a claim that the certificate is official', () => {
     expect(
-      certificateCopyIsHonest(
-        'Todas las rutas, cupo amplio de evaluaciones, certificado descargable y participación en el foro.',
-      ),
+      certificateCopyIsHonest('Certificado oficial del Ministerio de Educación.'),
     ).toBe(false);
   });
 
   it('says the proof is a code anyone can check', () => {
     expect(CERTIFICATE_PROOF.toLowerCase()).toContain('código');
     expect(CERTIFICATE_PROOF.toLowerCase()).toMatch(/verific/);
-    expect(CERTIFICATE_PROOF).toMatch(/no hay pdf/i);
+    expect(CERTIFICATE_PROOF).toMatch(/pdf/i);
+  });
+
+  it('explains that an issued certificate can be saved or printed as a PDF', () => {
+    expect(CERTIFICATE_PROOF.toLowerCase()).toContain('pdf');
+    expect(CERTIFICATE_PROOF.toLowerCase()).toMatch(/guardar|imprimir/);
   });
 });
