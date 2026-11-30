@@ -9,9 +9,10 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
-  useWindowDimensions,
+  View
 } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { ApiError } from '@/core/errors/api-error';
 import { breakpoint, useTheme } from '@/core/theme';

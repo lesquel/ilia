@@ -1,7 +1,8 @@
-import { Redirect } from 'expo-router';
+import { Redirect, useLocalSearchParams, type Href } from 'expo-router';
 import type { ReactElement } from 'react';
 
 import { useSession } from '@/features/auth/application/use-auth';
+import { safeDestination } from '@/features/auth/domain/entities';
 
 /**
  * Wraps the screens that only make sense to someone signed out.
@@ -12,11 +13,12 @@ import { useSession } from '@/features/auth/application/use-auth';
  */
 export function GuestOnly({ children }: { children: ReactElement }): ReactElement | null {
   const { isAuthenticated, isLoading } = useSession();
+  const { next } = useLocalSearchParams<{ next?: string }>();
 
   // Nothing until the session is known. Rendering the form first and yanking it
   // away a moment later is worse than a blank frame.
   if (isLoading) return null;
-  if (isAuthenticated) return <Redirect href="/catalog" />;
+  if (isAuthenticated) return <Redirect href={safeDestination(next) as Href} />;
 
   return children;
 }

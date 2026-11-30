@@ -1,4 +1,4 @@
-import { Redirect, usePathname } from 'expo-router';
+import { Redirect, useGlobalSearchParams, usePathname, useSegments } from 'expo-router';
 import type { ReactElement } from 'react';
 
 import { useSession } from '@/features/auth/application/use-auth';
@@ -16,13 +16,31 @@ import { useSession } from '@/features/auth/application/use-auth';
 export function RequireAuth({ children }: { children: ReactElement }): ReactElement | null {
   const { isAuthenticated, isLoading } = useSession();
   const pathname = usePathname();
+  const params = useGlobalSearchParams();
+  const segments = useSegments();
 
   // Nothing until the session is known: redirecting first and discovering a
   // moment later that the person was signed in would bounce them for nothing.
   if (isLoading) return null;
 
   if (!isAuthenticated) {
-    return <Redirect href={`/login?next=${encodeURIComponent(pathname)}`} />;
+    const pathParamNames = new Set(
+      segments.flatMap((segment) => {
+        const match = segment.match(/^\[(?:\.\.\.)?([^\]]+)\]$/);
+        return match ? [match[1]] : [];
+      }),
+    );
+    const query = Object.entries(params)
+      .filter(([key]) => !pathParamNames.has(key))
+      .flatMap(([key, value]) =>
+        (Array.isArray(value) ? value : [value]).map(
+          (item) => `${encodeURIComponent(key)}=${encodeURIComponent(item)}`,
+        ),
+      )
+      .join('&');
+    const destination = query ? `${pathname}?${query}` : pathname;
+
+    return <Redirect href={`/login?next=${encodeURIComponent(destination)}`} />;
   }
 
   return children;

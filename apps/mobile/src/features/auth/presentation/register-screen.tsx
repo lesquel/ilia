@@ -9,9 +9,10 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
-  useWindowDimensions,
+  View
 } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { ApiError } from '@/core/errors/api-error';
 import { breakpoint, useTheme } from '@/core/theme';
@@ -68,7 +69,8 @@ export function RegisterScreen() {
   const [password, setPassword] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
   // A reveal toggle instead of a "repeat your password" field. There is no
-  // password-reset flow yet, so a typo here locks the account for good —
+  // email-based reset yet, so a typo can block the account until an instructor
+  // or administrator issues an assisted recovery code —
   // letting someone read what they typed catches that better than asking them
   // to type the same mistake twice.
   const [revealed, setRevealed] = useState(false);
