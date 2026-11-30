@@ -8,9 +8,10 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
   type ViewStyle,
 } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { breakpoint, useTheme } from '@/core/theme';
 import { Icon } from '@/core/ui/icon';

@@ -1,35 +1,37 @@
 import type { Href } from 'expo-router';
 import {
   Award,
-  CalendarDays,
+  Download,
   ExternalLink,
   QrCode,
   ShieldCheck,
-  UserRound,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { breakpoint, useTheme } from '@/core/theme';
 import { EmptyState, ErrorState } from '@/core/ui/state-view';
 import {
   Card,
-  Fact,
   OutlineButton,
   OutlineLink,
   ScreenHeader,
-  SubCard,
-  Tag,
 } from '@/core/ui/surface';
 import { useSession } from '@/features/auth';
 import { useMyCertificates } from '@/features/certificates/application/use-certificates';
 import { CERTIFICATE_PROOF } from '@/features/certificates/domain/copy';
-import { formatIssueDate, type Certificate } from '@/features/certificates/domain/entities';
+import type { Certificate } from '@/features/certificates/domain/entities';
+import { CertificateArtwork } from '@/features/certificates/presentation/certificate-artwork';
+import { AchievementGallery } from '@/features/certificates/presentation/achievement-gallery';
 import { MyCertificatesScreenSkeleton } from '@/features/certificates/presentation/my-certificates-screen-skeleton';
+import { useMyCourses } from '@/features/enrollment/application/use-enrollment';
 import {
   ShareCertificateCard,
   publicOrigin,
 } from '@/features/certificates/presentation/share-certificate-card';
+import { saveCertificatePdf } from '@/features/certificates/presentation/certificate-pdf';
 
 const CONTENT_MAX_WIDTH = 960;
 const CONTENT_PADDING = 20.4;
@@ -81,30 +83,54 @@ export function MyCertificatesScreen() {
     <Screen>
       <ScreenHeader
         title="Certificados"
-        subtitle={CERTIFICATE_PROOF}
+        subtitle="Reconoce tus avances y muestra lo que ya completaste."
         actions={<OutlineLink href="/verify" label="Verificar un certificado" glyph={ShieldCheck} />}
       />
 
       {isLoading ? (
         <MyCertificatesScreenSkeleton label="Cargando tus certificados" />
-      ) : certificates.length === 0 ? (
-        <EmptyState
-          glyph={Award}
-          title="Todavía no tienes certificados"
-          hint="Completa las lecciones y aprueba las actividades de un curso para obtener el tuyo."
-          action={{ label: 'Explorar cursos', href: '/catalog' }}
-        />
       ) : (
-        <View style={columns > 1 ? styles.grid : styles.stack}>
-          {certificates.map((certificate) => (
-            <View key={certificate.id} style={columns > 1 ? { width: cardWidth } : undefined}>
-              <CertificateCard certificate={certificate} />
+        <>
+          <AchievementsSection />
+          <View style={styles.gallery}>
+            <View style={styles.galleryHead}>
+              <Text accessibilityRole="header" style={styles.galleryTitle}>Así se verá tu certificado</Text>
+              <Text style={styles.galleryHint}>Un diseño clásico con la identidad oficial de ILIA y un código que cualquiera puede verificar.</Text>
             </View>
-          ))}
-        </View>
+            <CertificateArtwork certificate={certificates.find((item) => item.status === 'valid')} />
+            <Text style={styles.galleryFootnote}>{certificates.some((item) => item.status === 'valid') ? CERTIFICATE_PROOF : 'Vista previa: tu nombre y el código aparecerán cuando completes un curso. ' + CERTIFICATE_PROOF}</Text>
+          </View>
+          {certificates.length === 0 ? (
+            <EmptyState
+              glyph={Award}
+              title="Tu próximo logro empieza en un curso"
+              hint="Completa las lecciones y aprueba las actividades. Tu certificado verificable aparecerá aquí."
+              action={{ label: 'Explorar cursos', href: '/catalog' }}
+            />
+          ) : (
+            <View style={columns > 1 ? styles.grid : styles.stack}>
+              {certificates.map((certificate) => (
+                <View key={certificate.id} style={columns > 1 ? { width: cardWidth } : undefined}>
+                  <CertificateCard certificate={certificate} />
+                </View>
+              ))}
+            </View>
+          )}
+        </>
       )}
     </Screen>
   );
+}
+
+function AchievementsSection() {
+  const { courses, isLoading, error, refetch } = useMyCourses();
+  if (isLoading) return null;
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
+  return <AchievementGallery courses={courses.map(({ progress }) => ({
+    completedLessons: progress.completedLessons,
+    passedActivityCount: progress.passedActivityIds.length,
+    isFinished: progress.isFinished,
+  }))} />;
 }
 
 function Screen({ children }: { children: ReactNode }) {
@@ -122,36 +148,45 @@ function CertificateCard({ certificate }: { certificate: Certificate }) {
   const valid = certificate.status === 'valid';
   const canShare = valid && publicOrigin() !== undefined;
   const [sharing, setSharing] = useState(false);
+  const [savingPdf, setSavingPdf] = useState(false);
+  const [pdfNotice, setPdfNotice] = useState<string | null>(null);
+
+  async function savePdf() {
+    setSavingPdf(true);
+    setPdfNotice(null);
+    try {
+      await saveCertificatePdf(certificate);
+      setPdfNotice(
+        Platform.OS === 'web'
+          ? 'Vista de impresión abierta. Elige «Guardar como PDF».'
+          : 'Elige dónde guardar el PDF en el menú que se abrió.',
+      );
+    } catch (error) {
+      setPdfNotice(error instanceof Error ? error.message : 'No pudimos preparar el PDF. Inténtalo otra vez.');
+    } finally {
+      setSavingPdf(false);
+    }
+  }
 
   return (
     <Card style={styles.card}>
-      <Tag label={valid ? 'Válido' : 'Revocado'} tone={valid ? 'accent' : 'neutral'} filled={valid} />
-
       <View style={styles.head}>
+        <Text style={[styles.status, { color: valid ? theme.colors.accentAlt : theme.colors.neutral[600] }]}>{valid ? 'CERTIFICADO VÁLIDO' : 'CERTIFICADO REVOCADO'}</Text>
         <Text style={[styles.course, { color: theme.colors.text }]}>{certificate.courseTitle}</Text>
-        <View style={styles.facts}>
-          <Fact glyph={UserRound} label={certificate.holderName} />
-          {certificate.issuedAt ? (
-            <Fact
-              glyph={CalendarDays}
-              label={`Emitido el ${formatIssueDate(certificate.issuedAt)}`}
-            />
-          ) : null}
-        </View>
+        <Text style={[styles.holder, { color: theme.colors.neutral[600] }]}>{certificate.holderName}</Text>
       </View>
-
-      {/* The code is the certificate: it gets the frame and the largest type. */}
-      <SubCard style={{ backgroundColor: theme.colors.neutral[100] }}>
-        <Text style={[styles.codeLabel, { color: theme.colors.neutral[800] }]}>
-          Código de verificación
-        </Text>
-        <Text selectable style={[styles.code, { color: theme.colors.text }]}>
-          {certificate.code}
-        </Text>
-      </SubCard>
+      <Text selectable style={[styles.code, { color: theme.colors.text }]}>{certificate.code}</Text>
 
       {/* A real link, so the holder can send it to whoever needs to check. */}
       <View style={styles.actions}>
+        {valid ? (
+          <OutlineButton
+            label={savingPdf ? 'Preparando PDF…' : 'Guardar PDF'}
+            glyph={Download}
+            disabled={savingPdf}
+            onPress={() => void savePdf()}
+          />
+        ) : null}
         <OutlineLink
           href={`/verify/${certificate.code}`}
           label="Ver la página de verificación"
@@ -170,6 +205,11 @@ function CertificateCard({ certificate }: { certificate: Certificate }) {
           />
         ) : null}
       </View>
+      {pdfNotice ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.pdfNotice, { color: theme.colors.neutral[700] }]}>
+          {pdfNotice}
+        </Text>
+      ) : null}
       {canShare && sharing ? <ShareCertificateCard certificate={certificate} /> : null}
     </Card>
   );
@@ -186,10 +226,16 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: GRID_GAP },
   stack: { gap: GRID_GAP },
   card: { flexGrow: 1 },
+  gallery: { gap: 16, marginBottom: 10 },
+  galleryHead: { gap: 4 },
+  galleryTitle: { fontSize: 21, fontWeight: '700', color: '#111111' },
+  galleryHint: { fontSize: 14, lineHeight: 21, color: '#595959' },
+  galleryFootnote: { fontSize: 12, lineHeight: 18, color: '#595959' },
   head: { gap: 6.8 },
+  status: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
   course: { fontSize: 20, fontWeight: '700', lineHeight: 26, letterSpacing: -0.2 },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 13.6, rowGap: 3.4 },
-  codeLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 0.4, textTransform: 'uppercase' },
-  code: { fontSize: 24, fontWeight: '700', letterSpacing: 2 },
+  holder: { fontSize: 14 },
+  code: { fontSize: 17, fontWeight: '700', letterSpacing: 1.2 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10.2 },
+  pdfNotice: { fontSize: 13, lineHeight: 19 },
 });

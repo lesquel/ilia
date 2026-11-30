@@ -6,9 +6,10 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
-  useWindowDimensions,
+  View
 } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { INSTITUTE_SHORT_NAME } from '@/core/brand';
 import { ApiError } from '@/core/errors/api-error';

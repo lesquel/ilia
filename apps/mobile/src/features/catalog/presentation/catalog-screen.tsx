@@ -6,9 +6,10 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  View,
-  useWindowDimensions,
+  View
 } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { EmptyState, ErrorState } from '@/core/ui/state-view';
 import { breakpoint, useTheme } from '@/core/theme';
@@ -311,9 +312,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 10.2,
     fontSize: 16,
-    // The field draws the frame and its focus colour; the browser's own ring
-    // would double it.
-    outlineWidth: 0,
+    // Keep the browser outline visible for keyboard users.
   },
   filters: {
     flexDirection: 'row',

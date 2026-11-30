@@ -1,15 +1,10 @@
 import { Link } from 'expo-router';
 
 import { type ReactNode } from 'react';
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-  type ViewStyle,
-} from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ViewStyle } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { INSTITUTE_FULL_NAME } from '@/core/brand';
 import { BrandReveal } from '@/core/ui/brand-reveal';

@@ -4,9 +4,10 @@ import { Platform, Share, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/core/theme';
 import { OutlineButton, PrimaryButton, SubCard } from '@/core/ui/surface';
-import { formatIssueDate, type Certificate } from '@/features/certificates/domain/entities';
+import type { Certificate } from '@/features/certificates/domain/entities';
 import { env } from '@/core/config/env';
 import { shareMessage, verificationUrl } from '@/features/certificates/domain/share';
+import { CertificateArtwork } from './certificate-artwork';
 
 import { CertificateQr } from './certificate-qr';
 
@@ -38,7 +39,6 @@ export function ShareCertificateCard({ certificate }: { certificate: Certificate
 
   const url = verificationUrl(publicOrigin() ?? '', certificate.code);
   const message = shareMessage(certificate, url);
-  const issued = formatIssueDate(certificate.issuedAt);
   const isWeb = Platform.OS === 'web';
   const canCopy = isWeb && typeof navigator !== 'undefined' && Boolean(navigator.clipboard);
 
@@ -76,21 +76,14 @@ export function ShareCertificateCard({ certificate }: { certificate: Certificate
 
   return (
     <SubCard style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.divider }]}>
+      <CertificateArtwork certificate={certificate} />
       <View style={styles.body}>
         <View style={styles.qr}>
           <CertificateQr value={url} />
         </View>
         <View style={styles.text}>
-          <Text style={[styles.course, { color: theme.colors.text }]}>{certificate.courseTitle}</Text>
-          <Text style={[styles.meta, { color: theme.colors.neutral[600] }]}>{certificate.holderName}</Text>
-          {issued ? (
-            <Text style={[styles.meta, { color: theme.colors.neutral[600] }]}>Emitido el {issued}</Text>
-          ) : null}
-          <Text selectable style={[styles.code, { color: theme.colors.text }]}>
-            {certificate.code}
-          </Text>
           <Text style={[styles.hint, { color: theme.colors.neutral[600] }]}>
-            Quien escanee el código verá si tu certificado es válido.
+            Escanea para comprobar que este certificado sigue siendo válido.
           </Text>
         </View>
       </View>
@@ -115,9 +108,6 @@ const styles = StyleSheet.create({
   body: { flexDirection: 'row', flexWrap: 'wrap', gap: 13.6, alignItems: 'center' },
   qr: { padding: 3.4, backgroundColor: '#ffffff', borderRadius: 8 },
   text: { flex: 1, minWidth: 160, gap: 3.4 },
-  course: { fontSize: 16, fontWeight: '700', lineHeight: 22 },
-  meta: { fontSize: 14, lineHeight: 20 },
-  code: { fontSize: 18, fontWeight: '700', letterSpacing: 1.6, marginTop: 3.4 },
   hint: { fontSize: 13, lineHeight: 18 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10.2 },
 });

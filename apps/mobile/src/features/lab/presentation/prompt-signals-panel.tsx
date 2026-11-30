@@ -1,4 +1,6 @@
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 import Svg, { Circle } from 'react-native-svg';
 import { useTheme } from '@/core/theme';
 import { analyzePromptSignals } from '@/features/lab/domain/prompt-signals';
@@ -46,7 +48,7 @@ export function PromptSignalsPanel({ prompt }: { prompt: string }) {
                 stroke={theme.colors.accent} strokeWidth={13} fill="none"
                 strokeLinecap="round" strokeDasharray={`${circumference} ${circumference}`}
                 strokeDashoffset={circumference * (1 - score / 100)}
-                rotation={-90} origin="80, 80"
+                transform="rotate(-90 80 80)"
               />
             </Svg>
             <View style={styles.ringText} pointerEvents="none">

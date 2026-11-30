@@ -1,5 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
-import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { breakpoint, useTheme } from '@/core/theme';
 import { Bone, Skeleton } from '@/core/ui/skeleton';

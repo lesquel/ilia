@@ -5,9 +5,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  View,
-  useWindowDimensions,
+  View
 } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { breakpoint, useTheme } from '@/core/theme';
 import { ErrorState } from '@/core/ui/state-view';

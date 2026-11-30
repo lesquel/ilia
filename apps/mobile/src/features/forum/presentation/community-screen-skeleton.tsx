@@ -7,23 +7,20 @@ const COURSES = 2;
 const FORUMS_PER_COURSE = 2;
 
 /**
- * The learner's forums before they arrive: the "Foros de tus cursos" card with
- * one bordered block per course (icon, title, summary) and its module forums
- * indented under the title, as the loaded list lays them out.
+ * The learner's forums before they arrive: section heading, course cards,
+ * and full-width module links, matching the loaded layout.
  */
 export function CommunityScreenSkeleton() {
   const theme = useTheme();
 
   return (
     <Skeleton label="Buscando tus foros">
-      <BoneCard style={styles.card}>
-        <View style={styles.cardHead}>
-          <Bone width="40%" height={18} />
-          <Bone width={70} height={13} />
-        </View>
+      <View style={styles.section}>
+        <Bone width="40%" height={18} />
+        <Bone width={70} height={13} />
         <View style={styles.list}>
           {Array.from({ length: COURSES }, (_, index) => (
-            <View key={index} style={[styles.course, { borderColor: theme.colors.divider }]}>
+            <BoneCard key={index} style={styles.course}>
               <View style={styles.courseHeading}>
                 <Bone width={40} height={40} />
                 <View style={styles.copy}>
@@ -32,42 +29,38 @@ export function CommunityScreenSkeleton() {
                 </View>
               </View>
               <View style={styles.modules}>
-                <View style={styles.moduleGroup}>
-                  <Bone width="45%" height={14} />
-                  {Array.from({ length: FORUMS_PER_COURSE }, (_, forum) => (
-                    <View key={forum} style={[styles.module, { borderColor: theme.colors.divider }]}>
-                      <Bone width={110} height={14} />
-                      <Bone width={72} height={14} />
-                    </View>
-                  ))}
-                </View>
+                {Array.from({ length: FORUMS_PER_COURSE }, (_, forum) => (
+                  <View key={forum} style={[styles.module, { borderColor: theme.colors.divider }]}>
+                    <View style={styles.moduleCopy}><Bone width="55%" height={15} /><Bone width={90} height={13} /></View>
+                    <Bone width={14} height={14} />
+                  </View>
+                ))}
               </View>
-            </View>
+            </BoneCard>
           ))}
         </View>
-      </BoneCard>
+      </View>
     </Skeleton>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 20.4, gap: 13.6 },
-  cardHead: { gap: 6 },
-  list: { gap: 10 },
-  course: { gap: 12, padding: 16, borderWidth: 1, borderRadius: 12 },
-  courseHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  section: { gap: 8 },
+  list: { gap: 16, marginTop: 8 },
+  course: { gap: 24, padding: 24 },
+  courseHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
   copy: { flex: 1, gap: 7 },
-  modules: { gap: 12, marginLeft: 52 },
-  moduleGroup: { gap: 7 },
+  modules: { gap: 8 },
   module: {
-    minHeight: 44,
+    minHeight: 68,
     borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
+  moduleCopy: { flex: 1, gap: 5 },
 });

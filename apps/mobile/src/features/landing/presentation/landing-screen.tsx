@@ -1,5 +1,7 @@
 import { Link } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { INSTITUTE_FULL_NAME } from '@/core/brand';
 import { ErrorState } from '@/core/ui/state-view';

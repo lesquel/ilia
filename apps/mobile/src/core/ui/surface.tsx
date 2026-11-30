@@ -1,19 +1,10 @@
 import { Link, type Href } from 'expo-router';
 import { ArrowLeft, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  useWindowDimensions,
-  type StyleProp,
-  type TextInputProps,
-  type ViewStyle,
-} from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { StyleProp, TextInputProps, ViewStyle } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { breakpoint, useTheme } from '@/core/theme';
 import { Icon } from '@/core/ui/icon';
@@ -211,6 +202,7 @@ export function Field({ onFocus, onBlur, style, ...props }: TextInputProps) {
         {
           backgroundColor: theme.colors.neutral[100],
           borderColor: focused ? theme.colors.accent : theme.colors.divider,
+          borderWidth: focused ? 2 : 1,
           color: theme.colors.text,
           borderRadius: theme.radius.md,
         },
@@ -475,8 +467,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13.6,
     paddingVertical: 10.2,
     fontSize: 15,
-    // The field draws its own focus colour; the browser's ring would double it.
-    outlineWidth: 0,
+    // Preserve the browser outline as a clear keyboard focus cue.
   },
   textarea: { minHeight: 90 },
   tag: {
