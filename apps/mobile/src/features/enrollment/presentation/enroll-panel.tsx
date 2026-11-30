@@ -65,7 +65,7 @@ export function EnrollPanel({ slug, level }: { slug: string; level?: Level }) {
         <Text style={[styles.hint, { color: theme.colors.neutral[700] }]}>
           Crea una cuenta para inscribirte y guardar tu progreso.
         </Text>
-        <Link href="/login" asChild>
+        <Link href={`/login?next=${encodeURIComponent(`/catalog/${slug}`)}`} asChild>
           <Pressable accessibilityRole="link">
             {({ pressed }) => (
               <View

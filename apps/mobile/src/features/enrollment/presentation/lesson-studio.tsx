@@ -7,9 +7,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  View,
-  useWindowDimensions,
+  View
 } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 import { Check, ChevronLeft, ChevronRight, Play, Send } from 'lucide-react-native';
 
 import { breakpoint, useTheme } from '@/core/theme';

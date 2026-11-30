@@ -69,6 +69,12 @@ export function examplePlainText(example: WorkedExample): string {
   return [prose, headerLine, ...bodyLines].filter((line) => line.length > 0).join('\n');
 }
 
+/** The lesson's authored prompt can be pasted as-is; generated examples stay read-only. */
+export function copyPromptExample(example: WorkedExample): string | null {
+  if (example.kind !== 'prompt') return null;
+  return examplePlainText(example);
+}
+
 export function parseInline(text: string): LessonInline[] {
   return text
     .split(/(\*\*[^*]+\*\*)/g)

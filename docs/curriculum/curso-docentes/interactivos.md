@@ -14,21 +14,17 @@ Los interactivos dentro de la lección no dan nota. La nota la pone el taller.
 
 | Interactivo | Bloque | Estado |
 |---|---|---|
-| Pregunta con opciones y comentario por opción | `:::pregunta` | Programado y probado, sin commitear |
+| Pregunta con opciones y comentario por opción | `:::pregunta` | Programado; es práctica formativa y no da nota |
+| Copiar un pedido para pegarlo en la herramienta de IA que prefieras | `:::ejemplo` de tipo pedido | Programado en la lectura y en el estudio por escenas; solo aparece en pedidos, no en respuestas ni tablas |
 
 Para escribir buenas preguntas: cada opción incorrecta es un error concreto que un docente podría cometer, y su comentario explica ese error. Así la respuesta que toca dice qué está pensando (las «preguntas bisagra» de Wiliam, *Embedded Formative Assessment*, 2011).
 
-## Interactivos por hacer, en orden
+## Pendientes después del piloto, en orden sugerido
 
-### 1. Botón «Copiar» en los pedidos
+Los siguientes bloques no son requisito del curso piloto actual. Se programan
+cuando el currículo publicado los necesite y su contenido esté listo.
 
-Un botón en cada `:::ejemplo` que copia el pedido, y otro que abre `gemini.google.com`. Es lo que más ayuda a practicar en paralelo con el video, sobre todo en el celular.
-
-- No necesita bloque nuevo.
-- Usa `expo-clipboard`.
-- Lo usan todos los módulos.
-
-### 2. Encuentra el error
+### 1. Encuentra el error
 
 El docente lee un fragmento de una hoja real con un solo error, toca la frase que cree que está mal y escribe en una línea por qué. Después ve la respuesta.
 
@@ -45,7 +41,7 @@ El Texto 2 usa argumentos de {utilidad práctica} y fines pedagógicos.
 - Primera versión sin IA: toca la frase y ve la explicación. Segunda versión: la línea de «por qué» la revisa el juez.
 - Se usa en 1.8, 2.6, 3.6 y en la parte A del taller del módulo 1.
 
-### 3. Arma el pedido
+### 2. Arma el pedido
 
 El docente activa o apaga las cinco piezas del pedido y ve qué respuesta da Gemini con esa combinación. Las respuestas son reales y se guardan antes; no se llama a Gemini en vivo.
 
@@ -62,7 +58,7 @@ El docente activa o apaga las cinco piezas del pedido y ve qué respuesta da Gem
 - Es la versión interactiva del video 1.5: agregar piezas una por una y ver cómo cambia la respuesta.
 - Se usa en 1.6.
 
-### 4. Comparar dos respuestas
+### 3. Comparar dos respuestas
 
 Dos respuestas reales una al lado de la otra (en el celular, una debajo de la otra). El docente elige cuál imprimiría y ve el comentario.
 
@@ -79,7 +75,7 @@ Dos respuestas reales una al lado de la otra (en el celular, una debajo de la ot
 
 - Se usa en 1.4, 2.4 y 3.4.
 
-### 5. Clasificar
+### 4. Clasificar
 
 Tarjetas que el docente arrastra o toca para ponerlas en un grupo: «está en el libro / no está», «argumento / opinión», «se puede pegar en Gemini / no se pega».
 
@@ -96,21 +92,21 @@ Tarjetas que el docente arrastra o toca para ponerlas en un grupo: «está en el
 
 - Se usa en 2.4 y para la regla de datos de estudiantes en 1.3.
 
-### 6. Pregunta dentro del video
+### 5. Pregunta dentro del video
 
 El video se pausa en un segundo marcado y aparece una pregunta. Después sigue.
 
 - Necesita que el reproductor avise el tiempo y que la lección guarde la marca (por ejemplo, `:::pregunta @1:30 …`).
 - Va después de los anteriores, porque depende del reproductor.
 
-### 7. Respuesta corta con comentario
+### 6. Respuesta corta con comentario
 
 El docente escribe dos o tres líneas («¿qué cambiarías de esta hoja?») y el juez le contesta con un comentario, sin nota. Sirve para que explique con sus palabras, que es lo que hace que lo aprendido dure.
 
 - Reusa el juez del laboratorio con una rúbrica corta.
 - Cuesta una llamada al modelo por respuesta.
 
-### 8. Para el lunes
+### 7. Para el lunes
 
 Una línea que el docente escribe al final del módulo: qué va a usar, con qué curso y cuándo. Queda guardada. El módulo siguiente la muestra al empezar y pregunta «¿Lo usaste? ¿Qué cambiarías?».
 

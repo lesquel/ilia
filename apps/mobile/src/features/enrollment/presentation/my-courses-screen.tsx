@@ -1,7 +1,9 @@
 import type { Href } from 'expo-router';
 import { ArrowRight, GraduationCap, History, UserRound } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { breakpoint, useTheme } from '@/core/theme';
 import { ProgressBar } from '@/core/ui/progress-bar';

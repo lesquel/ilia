@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import * as lessonBody from './lesson-body';
 import { parseInline, parseLessonBody } from './lesson-body';
+import type { WorkedExample } from './lesson-body';
 
 const SAMPLE_BODY =
   'Un modelo de lenguaje predice texto que suena plausible.\n\n' +
@@ -14,6 +16,25 @@ const SAMPLE_BODY =
   'Regla práctica: nada de lo que genere el modelo se imprime sin que tú lo leas.';
 
 describe('parseLessonBody', () => {
+  it('returns copy text only for prompt examples', () => {
+    const blocks = parseLessonBody(
+      ':::ejemplo El pedido\nEres docente de séptimo.\nHaz cinco preguntas.\n:::\n\n' +
+        ':::ejemplo La respuesta\nAquí tienes cinco preguntas.\n:::',
+    );
+    const prompt = blocks[0];
+    const output = blocks[1];
+    if (prompt?.type !== 'example' || output?.type !== 'example') {
+      throw new Error('expected separate prompt and output examples');
+    }
+
+    const copyPrompt = Reflect.get(lessonBody, 'copyPromptExample') as
+      | ((example: WorkedExample) => string | null)
+      | undefined;
+    expect(copyPrompt).toBeTypeOf('function');
+    expect(copyPrompt?.(prompt.example)).toBe('Eres docente de séptimo.\nHaz cinco preguntas.');
+    expect(copyPrompt?.(output.example)).toBeNull();
+  });
+
   it('splits a teacher lesson into lead, contrast, close and rule', () => {
     const blocks = parseLessonBody(SAMPLE_BODY);
 

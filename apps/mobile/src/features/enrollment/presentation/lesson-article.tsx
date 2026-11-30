@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   Check,
+  Copy,
   Lightbulb,
   MessageSquare,
   Quote,
@@ -11,20 +12,23 @@ import {
 } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
 import {
   ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  View,
-  useWindowDimensions,
+  View
 } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { breakpoint, useTheme } from '@/core/theme';
 import { Icon } from '@/core/ui/icon';
 import {
   displayExampleTitle,
+  copyPromptExample,
   looksLikeExpectedResult,
   parseLessonBody,
   type ExampleKind,
@@ -458,6 +462,8 @@ export function ExampleCard({
   tone?: 'plain' | 'weak' | 'strong' | 'result';
 }) {
   const theme = useTheme();
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const copyText = copyPromptExample(example);
   const isResult = tone === 'result' || looksLikeExpectedResult(example.title);
   const kicker =
     tone === 'weak'
@@ -476,6 +482,16 @@ export function ExampleCard({
       : isResult
         ? theme.colors.accentRamp[100]
         : theme.colors.neutral[100];
+
+  async function copyPrompt() {
+    if (!copyText) return;
+    try {
+      await Clipboard.setStringAsync(copyText);
+      setActionNotice('Pedido copiado. Ya puedes pegarlo en tu herramienta de IA.');
+    } catch {
+      setActionNotice('No pudimos copiarlo. Selecciona el pedido y cópialo.');
+    }
+  }
 
   return (
     <View
@@ -522,6 +538,27 @@ export function ExampleCard({
           ) : (
             <ExampleTable table={example.table} />
           )
+        ) : null}
+        {copyText !== null ? (
+          <View style={styles.exampleActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Copiar el pedido para pegarlo en tu herramienta de IA"
+              onPress={() => void copyPrompt()}
+              style={({ pressed }) => [
+                styles.exampleAction,
+                { borderColor: theme.colors.divider, opacity: pressed ? 0.72 : 1 },
+              ]}
+            >
+              <Icon glyph={Copy} size={16} color={theme.colors.accent} />
+              <Text style={[styles.exampleActionLabel, { color: theme.colors.text }]}>Copiar pedido</Text>
+            </Pressable>
+            {actionNotice ? (
+              <Text accessibilityLiveRegion="polite" style={[styles.exampleActionNotice, { color: theme.colors.neutral[700] }]}>
+                {actionNotice}
+              </Text>
+            ) : null}
+          </View>
         ) : null}
       </View>
     </View>
@@ -1078,6 +1115,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
     gap: 16,
+  },
+  exampleActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 2,
+  },
+  exampleAction: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  exampleActionLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  exampleActionNotice: {
+    flexBasis: '100%',
+    fontSize: 13,
+    lineHeight: 19,
   },
   readingPassage: {
     fontFamily: READABLE_FONT,
