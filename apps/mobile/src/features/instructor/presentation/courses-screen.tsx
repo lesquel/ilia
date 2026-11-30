@@ -1,4 +1,5 @@
 import { Inbox, Plus } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -41,6 +42,7 @@ import {
  */
 export function InstructorCoursesScreen() {
   const theme = useTheme();
+  const router = useRouter();
   const { user } = useSession();
   const { courses, isLoading, error, refetch } = useAuthoredCourses();
   const create = useCreateCourse();
@@ -67,10 +69,11 @@ export function InstructorCoursesScreen() {
         level: 'beginner',
       },
       {
-        onSuccess: () => {
+        onSuccess: (course) => {
           setTitle('');
           setSummary('');
           setComposing(false);
+          router.push(`/instructor/courses/${course.id}`);
         },
       },
     );

@@ -7,9 +7,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  View,
-  useWindowDimensions,
+  View
 } from 'react-native';
+
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { ApiError } from '@/core/errors/api-error';
 import { breakpoint, useTheme } from '@/core/theme';
@@ -62,14 +63,24 @@ function overrideMessage(error: unknown): string {
 export function ReviewScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { items, total, isLoading, error } = useReviewInbox();
+  const { items, total, isLoading, error, refetch } = useReviewInbox();
   const [selectedId, setSelectedId] = useState<string | null>(id ?? null);
   const [saved, setSaved] = useState<string | null>(null);
 
   if (error) {
+    const denied = error instanceof ApiError && error.status === 403;
+
     return (
       <View style={[styles.screen, { backgroundColor: theme.colors.bg }]}>
-        <ErrorState error={error} />
+        {denied ? (
+          <EmptyState
+            title="Esta sección es para instructores"
+            hint="Si deberías tener acceso, pídele a un administrador que te cambie el rol."
+            action={{ label: 'Ir al inicio', href: '/' }}
+          />
+        ) : (
+          <ErrorState error={error} onRetry={() => void refetch()} />
+        )}
       </View>
     );
   }

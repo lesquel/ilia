@@ -34,8 +34,8 @@ export function useAuthoredCourses(
   };
 }
 
-function useCourseMutation<TArgs>(
-  mutationFn: (args: TArgs) => Promise<unknown>,
+function useCourseMutation<TArgs, TResult>(
+  mutationFn: (args: TArgs) => Promise<TResult>,
 ) {
   const queryClient = useQueryClient();
 
@@ -109,6 +109,7 @@ export function useReviewInbox(
     total: query.data?.total ?? 0,
     isLoading: query.isLoading,
     error: query.error,
+    refetch: query.refetch,
   };
 }
 
@@ -142,6 +143,7 @@ export function useRoster(
     roster: query.data ?? [],
     isLoading: query.isLoading,
     error: query.error,
+    refetch: query.refetch,
   };
 }
 
@@ -160,6 +162,7 @@ export function useCourseInsights(
     insights: query.data ?? null,
     isLoading: query.isLoading,
     error: query.error,
+    refetch: query.refetch,
   };
 }
 
@@ -263,5 +266,10 @@ export function useAuthoredCourseDetail(
     retry: false,
   });
 
-  return { course: query.data ?? null, isLoading: query.isLoading, error: query.error };
+  return {
+    course: query.data ?? null,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
 }

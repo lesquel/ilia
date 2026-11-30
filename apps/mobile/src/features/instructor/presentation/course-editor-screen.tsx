@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { ApiError } from '@/core/errors/api-error';
 import { useTheme } from '@/core/theme';
 import { Icon } from '@/core/ui/icon';
-import { ErrorState } from '@/core/ui/state-view';
+import { EmptyState, ErrorState } from '@/core/ui/state-view';
 import { formatDuration } from '@/features/catalog/domain/entities';
 import {
   useAddLesson,
@@ -37,13 +37,18 @@ export function CourseEditorScreen() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
   const id = courseId ?? '';
 
-  const { courses, isLoading, error } = useAuthoredCourses();
+  const { courses, isLoading, error, refetch } = useAuthoredCourses();
   const course = courses.find((item) => item.id === id) ?? null;
 
   // The instructor's own endpoint, not the catalog's. The catalog answers 404
   // for a draft — which is exactly what is being edited here — so the syllabus
   // stayed empty no matter how much the instructor added.
-  const { course: detail } = useAuthoredCourseDetail(id);
+  const {
+    course: detail,
+    isLoading: detailLoading,
+    error: detailError,
+    refetch: refetchDetail,
+  } = useAuthoredCourseDetail(id);
 
   const publish = usePublishCourse(id);
   const unpublish = useUnpublishCourse(id);
@@ -59,15 +64,55 @@ export function CourseEditorScreen() {
     return <CourseEditorScreenSkeleton />;
   }
 
-  if (error || !course) {
+  if (error) {
+    const denied = error instanceof ApiError && error.status === 403;
     return (
       <View style={[styles.screen, { backgroundColor: theme.colors.bg }]}>
-        <ErrorState error={error} />
+        {denied ? (
+          <EmptyState
+            title="Esta sección es para instructores"
+            hint="Si deberías tener acceso, pídele a un administrador que te cambie el rol."
+            action={{ label: 'Ir al inicio', href: '/' }}
+          />
+        ) : (
+          <ErrorState error={error} onRetry={() => void refetch()} />
+        )}
       </View>
     );
   }
 
-  const publishError = publish.error;
+  if (!course) {
+    return (
+      <View style={[styles.screen, { backgroundColor: theme.colors.bg }]}>
+        <EmptyState
+          title="No encontramos ese curso entre tus borradores"
+          hint="Vuelve a tus cursos y abre uno que hayas creado."
+          action={{ label: 'Volver a mis cursos', href: '/instructor' }}
+        />
+      </View>
+    );
+  }
+
+  if (detailLoading) return <CourseEditorScreenSkeleton />;
+
+  if (detailError) {
+    const denied = detailError instanceof ApiError && detailError.status === 403;
+    return (
+      <View style={[styles.screen, { backgroundColor: theme.colors.bg }]}>
+        {denied ? (
+          <EmptyState
+            title="Esta sección es para instructores"
+            hint="Si deberías tener acceso, pídele a un administrador que te cambie el rol."
+            action={{ label: 'Ir al inicio', href: '/' }}
+          />
+        ) : (
+          <ErrorState error={detailError} onRetry={() => void refetchDetail()} />
+        )}
+      </View>
+    );
+  }
+
+  const publishError = publish.error ?? unpublish.error;
   const modules = detail?.modules ?? [];
   const muted = theme.colors.neutral[600];
 
@@ -158,9 +203,9 @@ export function CourseEditorScreen() {
           style={[styles.error, { color: theme.colors.accentRamp[700] }]}
           accessibilityRole="alert"
         >
-          {publishError instanceof ApiError && publishError.code === 'course_not_ready'
+          {publish.error instanceof ApiError && publish.error.code === 'course_not_ready'
             ? 'El curso todavía no está listo. Mira la lista de arriba.'
-            : 'No pudimos publicar el curso.'}
+            : 'No pudimos cambiar el estado del curso. Inténtalo otra vez.'}
         </Text>
       ) : null}
 
@@ -274,6 +319,11 @@ export function CourseEditorScreen() {
                     accessibilityLabel="Contenido de la lección"
                   />
                 </View>
+                {addLesson.isError ? (
+                  <Text style={[styles.error, { color: theme.colors.accentRamp[700] }]} accessibilityRole="alert">
+                    No pudimos agregar la lección. Tus datos siguen aquí; puedes volver a intentarlo.
+                  </Text>
+                ) : null}
                 <View style={styles.formActions}>
                   <Pressable accessibilityRole="button" onPress={() => setLessonFor(null)}>
                     <Text style={[styles.cancel, { color: muted }]}>Cancelar</Text>
@@ -337,6 +387,11 @@ export function CourseEditorScreen() {
             : undefined
         }
       >
+        {addModule.isError ? (
+          <Text style={[styles.error, { color: theme.colors.accentRamp[700] }]} accessibilityRole="alert">
+            No pudimos agregar el módulo. Tu título sigue aquí; puedes volver a intentarlo.
+          </Text>
+        ) : null}
         <Field
           value={moduleTitle}
           onChangeText={setModuleTitle}

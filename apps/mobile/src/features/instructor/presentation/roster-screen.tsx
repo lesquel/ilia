@@ -1,12 +1,15 @@
 import { Link, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
+
+import { ApiError } from '@/core/errors/api-error';
 import { breakpoint, useTheme } from '@/core/theme';
 import { Icon } from '@/core/ui/icon';
 import { ProgressBar } from '@/core/ui/progress-bar';
-import { ErrorState } from '@/core/ui/state-view';
+import { EmptyState, ErrorState } from '@/core/ui/state-view';
 import {
   useAuthoredCourseDetail,
   useCourseInsights,
@@ -40,15 +43,46 @@ export function RosterScreen() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
   const id = courseId ?? '';
 
-  const { course } = useAuthoredCourseDetail(id);
-  const { insights, isLoading: insightsLoading, error: insightsError } = useCourseInsights(id);
-  const { roster, isLoading: rosterLoading, error: rosterError } = useRoster(id);
+  const {
+    course,
+    isLoading: courseLoading,
+    error: courseError,
+    refetch: refetchCourse,
+  } = useAuthoredCourseDetail(id);
+  const {
+    insights,
+    isLoading: insightsLoading,
+    error: insightsError,
+    refetch: refetchInsights,
+  } = useCourseInsights(id);
+  const {
+    roster,
+    isLoading: rosterLoading,
+    error: rosterError,
+    refetch: refetchRoster,
+  } = useRoster(id);
 
-  const error = insightsError ?? rosterError;
+  const error = courseError ?? insightsError ?? rosterError;
   if (error) {
+    const denied = error instanceof ApiError && error.status === 403;
     return (
       <View style={[styles.screen, { backgroundColor: theme.colors.bg }]}>
-        <ErrorState error={error} />
+        {denied ? (
+          <EmptyState
+            title="Esta sección es para instructores"
+            hint="Si deberías tener acceso, pídele a un administrador que te cambie el rol."
+            action={{ label: 'Ir al inicio', href: '/' }}
+          />
+        ) : (
+          <ErrorState
+            error={error}
+            onRetry={() => {
+              if (courseError) void refetchCourse();
+              if (insightsError) void refetchInsights();
+              if (rosterError) void refetchRoster();
+            }}
+          />
+        )}
       </View>
     );
   }
@@ -75,7 +109,7 @@ export function RosterScreen() {
         </Text>
       </View>
 
-      {insightsLoading || !insights ? (
+      {courseLoading || rosterLoading || insightsLoading || !insights ? (
         <RosterInsightsSkeleton />
       ) : (
         <>
