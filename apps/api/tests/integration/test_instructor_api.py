@@ -300,6 +300,63 @@ class TestPublishing:
         return course  # type: ignore[no-any-return]
 
 
+class TestPublishingAudit:
+    """Publishing emits a domain event whose consumer writes the audit log.
+
+    Read back through the admin endpoint, from a separate request: the entry
+    only shows up if the audit write was committed with the publishing request.
+    """
+
+    @staticmethod
+    def audit_entries(client: TestClient, action: str) -> list[dict]:  # type: ignore[type-arg]
+        register(client, "admin@ilia.app", "Ana Admin")
+        promote("admin@ilia.app", Role.ADMIN)
+        login = client.post(
+            "/api/v1/auth/login",
+            json={"email": "admin@ilia.app", "password": "Una-clave-larga1"},
+            headers=NATIVE,
+        ).json()["access_token"]
+        items = client.get("/api/v1/admin/audit", headers=auth(login)).json()["items"]
+        return [item for item in items if item["action"] == action]
+
+    def test_publishing_is_audited_in_the_same_request(
+        self, client: TestClient, instructor: str
+    ) -> None:
+        course = TestPublishing.build_complete_course(client, instructor)
+
+        response = client.post(f"{API}/courses/{course['id']}/publish", headers=auth(instructor))
+
+        assert response.status_code == 200
+        [entry] = self.audit_entries(client, "course_published")
+        assert entry["actor_name"] == "Eduardo Calvache"
+        assert entry["target_type"] == "course"
+        assert entry["target_id"] == course["id"]
+        assert entry["detail"]["from"] == "draft"
+        assert entry["detail"]["to"] == "published"
+        assert entry["detail"]["slug"] == DRAFT["slug"]
+        assert entry["detail"]["event_id"]
+
+    def test_unpublishing_is_audited(self, client: TestClient, instructor: str) -> None:
+        course = TestPublishing.build_complete_course(client, instructor)
+        client.post(f"{API}/courses/{course['id']}/publish", headers=auth(instructor))
+
+        client.post(f"{API}/courses/{course['id']}/unpublish", headers=auth(instructor))
+
+        [entry] = self.audit_entries(client, "course_unpublished")
+        assert entry["detail"]["from"] == "published"
+        assert entry["detail"]["to"] == "archived"
+
+    def test_a_course_that_is_not_ready_leaves_no_audit_entry(
+        self, client: TestClient, instructor: str
+    ) -> None:
+        course = client.post(f"{API}/courses", json=DRAFT, headers=auth(instructor)).json()
+
+        response = client.post(f"{API}/courses/{course['id']}/publish", headers=auth(instructor))
+
+        assert response.status_code == 409
+        assert self.audit_entries(client, "course_published") == []
+
+
 class TestOwnership:
     def test_an_instructor_cannot_edit_another_instructors_course(
         self, client: TestClient, instructor: str

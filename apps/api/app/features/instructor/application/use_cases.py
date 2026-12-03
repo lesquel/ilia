@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 
 import structlog
 
+from app.core.events import EventBus
 from app.features.auth.domain.entities import Role, User
 from app.features.auth.domain.ports import Clock
 from app.features.catalog.domain.entities import Course, CourseStatus, LessonKind, Level, Slug
@@ -24,6 +25,7 @@ from app.features.instructor.domain.errors import (
     PublishedSlugChangeError,
     SlugTakenError,
 )
+from app.features.instructor.domain.events import CoursePublished, CourseUnpublished
 from app.features.instructor.domain.insights import CourseInsights, summarize
 from app.features.instructor.domain.ports import (
     CourseDraft,
@@ -154,10 +156,18 @@ class UpdateCourse:
 
 
 class PublishCourse:
-    def __init__(self, *, courses: CourseRepository, writer: CourseWriter, clock: Clock) -> None:
+    def __init__(
+        self,
+        *,
+        courses: CourseRepository,
+        writer: CourseWriter,
+        clock: Clock,
+        events: EventBus,
+    ) -> None:
         self._ownership = CourseOwnership(courses=courses)
         self._writer = writer
         self._clock = clock
+        self._events = events
 
     async def execute(self, *, user: User, course_id: UUID) -> Course:
         course = await self._ownership.require(user=user, course_id=course_id)
@@ -177,6 +187,24 @@ class PublishCourse:
 
         logger.info("course_published", course_id=str(course.id), by=str(user.id))
 
+        # Only after `set_status` returned: a failed write must not announce a
+        # change that did not happen.
+        await self._events.publish(
+            CoursePublished(
+                occurred_at=self._clock.now(),
+                course_id=course.id,
+                slug=course.slug.value,
+                title=course.title,
+                instructor_id=course.instructor_id,
+                instructor_name=course.instructor_name,
+                actor_id=user.id,
+                actor_name=user.full_name,
+                previous_status=course.status,
+                new_status=CourseStatus.PUBLISHED,
+                published_at=published_at,
+            )
+        )
+
         return await self._ownership.require(user=user, course_id=course_id)
 
 
@@ -187,9 +215,18 @@ class UnpublishCourse:
     certificates stay verifiable (PRD A-04).
     """
 
-    def __init__(self, *, courses: CourseRepository, writer: CourseWriter) -> None:
+    def __init__(
+        self,
+        *,
+        courses: CourseRepository,
+        writer: CourseWriter,
+        clock: Clock,
+        events: EventBus,
+    ) -> None:
         self._ownership = CourseOwnership(courses=courses)
         self._writer = writer
+        self._clock = clock
+        self._events = events
 
     async def execute(self, *, user: User, course_id: UUID) -> Course:
         course = await self._ownership.require(user=user, course_id=course_id)
@@ -204,6 +241,22 @@ class UnpublishCourse:
         )
 
         logger.info("course_unpublished", course_id=str(course.id), by=str(user.id))
+
+        await self._events.publish(
+            CourseUnpublished(
+                occurred_at=self._clock.now(),
+                course_id=course.id,
+                slug=course.slug.value,
+                title=course.title,
+                instructor_id=course.instructor_id,
+                instructor_name=course.instructor_name,
+                actor_id=user.id,
+                actor_name=user.full_name,
+                previous_status=course.status,
+                new_status=CourseStatus.ARCHIVED,
+                published_at=course.published_at,
+            )
+        )
 
         return await self._ownership.require(user=user, course_id=course_id)
 
