@@ -3,6 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
+from app.core.events import EventBus
 from app.features.admin.domain.entities import (
     AuditAction,
     AuditEntry,
@@ -25,6 +26,11 @@ from app.features.admin.domain.ports import (
 )
 from app.features.auth.domain.entities import Role, User
 from app.features.auth.domain.ports import Clock, UserRepository
+from app.features.instructor.domain.events import (
+    CoursePublished,
+    CourseStatusChanged,
+    CourseUnpublished,
+)
 from app.shared.pagination import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, Page
 
 
@@ -149,3 +155,42 @@ class ListAuditLog:
             limit=size,
             offset=offset,
         )
+
+
+class RecordCourseStatusAudit:
+    """Event handler: write a course publish/unpublish into the audit log.
+
+    Runs inside the publishing request, so with a database the entry goes
+    through the request-scoped session and is committed with the rest of the
+    request's writes.
+    """
+
+    def __init__(self, *, audit: AuditLog) -> None:
+        self._audit = audit
+
+    async def handle(self, event: CourseStatusChanged) -> None:
+        action = (
+            AuditAction.COURSE_PUBLISHED
+            if isinstance(event, CoursePublished)
+            else AuditAction.COURSE_UNPUBLISHED
+        )
+        await self._audit.append(
+            AuditEntry.record(
+                actor_id=event.actor_id,
+                actor_name=event.actor_name,
+                action=action,
+                target_type="course",
+                target_id=event.course_id,
+                detail={
+                    "from": event.previous_status.value,
+                    "to": event.new_status.value,
+                    "event_id": str(event.event_id),
+                    "slug": event.slug,
+                },
+                at=event.occurred_at,
+            )
+        )
+
+    def subscribe_to(self, bus: EventBus) -> None:
+        bus.subscribe(CoursePublished, self.handle)
+        bus.subscribe(CourseUnpublished, self.handle)

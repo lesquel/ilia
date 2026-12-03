@@ -164,7 +164,10 @@ async def publish(
     writer: WriterDep,
 ) -> AuthoredCourseResponse:
     course = await PublishCourse(
-        courses=courses, writer=writer, clock=request.app.state.auth["clock"]
+        courses=courses,
+        writer=writer,
+        clock=request.app.state.auth["clock"],
+        events=request.app.state.events,
     ).execute(user=user, course_id=course_id)
 
     return AuthoredCourseResponse.from_entity(course)
@@ -172,12 +175,15 @@ async def publish(
 
 @router.post("/courses/{course_id}/unpublish", response_model=AuthoredCourseResponse)
 async def unpublish(
-    course_id: UUID, user: Instructor, courses: CoursesDep, writer: WriterDep
+    course_id: UUID, request: Request, user: Instructor, courses: CoursesDep, writer: WriterDep
 ) -> AuthoredCourseResponse:
     """Withdraw from the catalog. Enrolled teachers keep their access."""
-    course = await UnpublishCourse(courses=courses, writer=writer).execute(
-        user=user, course_id=course_id
-    )
+    course = await UnpublishCourse(
+        courses=courses,
+        writer=writer,
+        clock=request.app.state.auth["clock"],
+        events=request.app.state.events,
+    ).execute(user=user, course_id=course_id)
 
     return AuthoredCourseResponse.from_entity(course)
 
