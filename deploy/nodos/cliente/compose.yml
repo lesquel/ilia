@@ -1,0 +1,15 @@
+# Nodo 1: cliente. Un contenedor con curl; solo conoce la dirección del proxy.
+#   cp .env.example .env && docker compose run --rm cliente
+name: ilia-nodo-cliente
+
+services:
+  cliente:
+    image: curlimages/curl:8.11.1
+    container_name: ${NODE_PREFIX:-ilia}-cliente
+    entrypoint: ['/bin/sh', '/pruebas.sh']
+    environment:
+      PROXY_ADDR: ${PROXY_ADDR:?required}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - ./pruebas.sh:/pruebas.sh:ro

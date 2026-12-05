@@ -1,0 +1,48 @@
+# Nodos de ILIA como cinco máquinas independientes
+
+Cada carpeta es un nodo que se despliega solo, en su propio equipo, con su propio
+`docker compose`. **No comparten red de Docker.** Se hablan únicamente por
+`dirección:puerto`, configuradas en el `.env` de cada nodo.
+
+| Nodo | Carpeta | Qué corre | Puerto | Quién lo debe alcanzar |
+|---|---|---|---|---|
+| 1 Cliente | `cliente/` | curl y guion de pruebas | n/a | n/a |
+| 2 Proxy / balanceador | `proxy/` | NGINX con `upstream` de dos réplicas | 8080 | el cliente |
+| 3 API (réplica A y B) | `api/` | `apps/api`, una réplica por equipo | 8000 | solo el proxy |
+| 4 Base de datos | `db/` | PostgreSQL 17 con `pg_hba` restringido | 5432 | solo las dos API |
+| 5 Archivos | `archivos/` | RustFS (S3) | 9000 | las dos API y el proxy |
+
+El nodo de API se despliega **dos veces** (réplicas A y B) en equipos distintos,
+así que en total son cinco roles y seis procesos de servidor.
+
+## Aislamiento de la red interna sin una red de Docker compartida
+
+En una sola máquina, `internal: true` aísla los servicios. Con equipos separados
+el aislamiento se logra en tres capas y cada nodo aplica la suya:
+
+1. **Dirección de enlace** (`*_BIND`): el puerto se publica solo en la interfaz
+   privada (la IP de Tailscale, `100.x.y.z`) y nunca en `0.0.0.0`.
+2. **Lista de permitidos en la aplicación**: PostgreSQL acepta conexiones solo
+   desde las IP de las dos API (`pg_hba.conf` generado desde `DB_ALLOW_API_A` y
+   `DB_ALLOW_API_B`); NGINX solo publica las rutas declaradas.
+3. **ACL de Tailscale / firewall del equipo**: la base solo acepta 5432 desde
+   las dos API (ver `GUIA_PRESENTACION_TAILSCALE.md` fuera del repositorio).
+
+**Límite de la capa 2.** Al publicar un puerto, Docker traduce direcciones, de modo que
+PostgreSQL puede ver la puerta de enlace del puente (por ejemplo `172.24.0.1`) y no la IP de
+Tailscale de la API. Si `alembic` falla con `no pg_hba.conf entry for host "X"`, use esa `X`
+en `DB_ALLOW_API_A` y `DB_ALLOW_API_B`. En ese caso `pg_hba` ya no distingue a la API de otro
+cliente de la tailnet y el filtro por origen real lo aplica la ACL de Tailscale o el firewall.
+
+## Simulación en una sola máquina
+
+`NODE_PREFIX=lab ./simulacion-local.sh arriba` levanta los cinco nodos como proyectos de Compose
+separados que se hablan por `host.docker.internal` y puertos distintos. Es una simulación de cinco
+equipos, no una prueba de red real. `abajo` la elimina.
+
+## Orden de arranque
+
+`db` -> `archivos` -> migración (desde una API) -> `api` A y B -> `proxy` -> `cliente`.
+
+Cada nodo: `cp .env.example .env`, editar y `docker compose up -d --build`.
+Los `.env` están ignorados por Git; las contraseñas nunca se versionan.

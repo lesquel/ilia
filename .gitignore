@@ -70,6 +70,8 @@ apps/api/ilia-local.sqlite3*
 /tmp/
 .vercel
 .env*
+!deploy/nodos/*/.env.example
+deploy/nodos/.simulacion-secretos
 
 # Static web export baked for the Vercel deploy. Rebuilt with expo export.
 apps/api/web-dist/

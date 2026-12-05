@@ -1,0 +1,26 @@
+# Nodo 2: NGINX, único punto de entrada. Las réplicas se leen del entorno.
+#   cp .env.example .env && docker compose up -d
+name: ilia-nodo-proxy
+
+services:
+  proxy:
+    image: nginx:1.27-alpine
+    container_name: ${NODE_PREFIX:-ilia}-proxy
+    environment:
+      API_A_ADDR: ${API_A_ADDR:?required}
+      API_B_ADDR: ${API_B_ADDR:?required}
+      ARCHIVOS_ADDR: ${ARCHIVOS_ADDR:?required}
+      NGINX_ENVSUBST_FILTER: ^(API_|ARCHIVOS_)
+    volumes:
+      # The image renders /etc/nginx/templates/*.template with envsubst at start.
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    ports:
+      - '${PROXY_BIND:?required}:${PROXY_PORT:-8080}:8080'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q --spider http://127.0.0.1:8080/lb-health || exit 1']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
