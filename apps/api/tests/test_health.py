@@ -5,6 +5,7 @@ the answers. Conflating them is how a database blip becomes a restart loop
 across every replica at once.
 """
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
@@ -79,3 +80,39 @@ class TestReadiness:
         body = TestClient(create_app(configured)).get("/health/ready").json()
 
         assert body["llm"] == "anthropic"
+
+
+class _BrokenDatabase:
+    """Stands in for a database that cannot be reached."""
+
+    def session(self) -> object:
+        raise ConnectionRefusedError("connection to db.internal refused, token=leaky-detail")
+
+
+class TestReadinessWhenTheDatabaseFails:
+    def test_it_answers_503_without_leaking_the_driver_message(self, client: TestClient) -> None:
+        client.app.state.database = _BrokenDatabase()  # type: ignore[attr-defined]
+
+        response = client.get("/health/ready")
+
+        assert response.status_code == 503
+        assert response.json()["database"] == "unreachable"
+        assert "leaky-detail" not in response.text
+
+    def test_it_logs_the_failing_dependency_with_the_correlation_id(
+        self, client: TestClient, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        client.app.state.database = _BrokenDatabase()  # type: ignore[attr-defined]
+
+        client.get("/health/ready", headers={"X-Request-Id": "trace-me-123"})
+
+        logged = capsys.readouterr().out
+        assert "readiness_dependency_unavailable" in logged
+        assert "trace-me-123" in logged
+        assert "ConnectionRefusedError" in logged
+        assert "leaky-detail" not in logged
+
+    def test_liveness_keeps_answering(self, client: TestClient) -> None:
+        client.app.state.database = _BrokenDatabase()  # type: ignore[attr-defined]
+
+        assert client.get("/health").status_code == 200
