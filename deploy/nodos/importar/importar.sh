@@ -33,6 +33,8 @@ config_supabase() {
   SUPABASE_S3_ACCESS_KEY=$(leer_env .env SUPABASE_S3_ACCESS_KEY)
   SUPABASE_S3_SECRET_KEY=$(leer_env .env SUPABASE_S3_SECRET_KEY)
   SUPABASE_BUCKET=$(leer_env .env SUPABASE_BUCKET)
+  SUPABASE_SCHEMAS=$(leer_env .env SUPABASE_SCHEMAS)
+  SUPABASE_SCHEMAS=${SUPABASE_SCHEMAS:-public assessment audit billing catalog community identity learning}
 }
 
 cargar_nodos() {  # local node settings: only needed to load, not to download
@@ -58,9 +60,11 @@ aws_en() {  # aws_en <network> <endpoint> <key> <secret> <region> <aws args...>
 descargar() {
   config_supabase
   mkdir -p "$MEDIA"; chmod 700 "$DATOS"
-  echo "1/2 Dumping the public schema from Supabase..."
+  echo "1/2 Dumping the app schemas from Supabase ($SUPABASE_SCHEMAS)..."
+  local args=() sch
+  for sch in $SUPABASE_SCHEMAS; do args+=(--schema="$sch"); done
   docker run --rm "$PG_IMG" pg_dump "$SUPABASE_DB_URL" \
-    --schema=public --format=custom --no-owner --no-privileges > "$DUMP.tmp"
+    "${args[@]}" --format=custom --no-owner --no-privileges > "$DUMP.tmp"
   mv "$DUMP.tmp" "$DUMP"
   echo "    dump: $(du -h "$DUMP" | cut -f1)"
   echo "2/2 Downloading the bucket '$SUPABASE_BUCKET' (may take a while)..."
@@ -78,8 +82,11 @@ cargar() {
   echo "1/2 Restoring into $DB_CT (the local database '$PG_DB' is replaced)..."
   docker exec "$DB_CT" dropdb -U "$PG_USER" --if-exists --force "$PG_DB"
   docker exec "$DB_CT" createdb -U "$PG_USER" "$PG_DB"
-  # The dump recreates the public schema itself.
-  docker exec "$DB_CT" psql -U "$PG_USER" -d "$PG_DB" -qc "DROP SCHEMA public CASCADE;"
+  # The dump recreates the public schema itself. Supabase keeps extensions in
+  # their own schema, and column defaults may reference them.
+  docker exec "$DB_CT" psql -U "$PG_USER" -d "$PG_DB" -qc "DROP SCHEMA public CASCADE;
+    CREATE SCHEMA extensions; CREATE EXTENSION pgcrypto SCHEMA extensions;
+    CREATE EXTENSION \"uuid-ossp\" SCHEMA extensions;"
   # Supabase policies may name these roles; creating them avoids noise.
   for r in anon authenticated service_role; do
     docker exec "$DB_CT" psql -U "$PG_USER" -d "$PG_DB" -qc \
