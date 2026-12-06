@@ -46,3 +46,18 @@ equipos, no una prueba de red real. `abajo` la elimina.
 
 Cada nodo: `cp .env.example .env`, editar y `docker compose up -d --build`.
 Los `.env` están ignorados por Git; las contraseñas nunca se versionan.
+
+## Contenido real de producción (opcional)
+
+Para mostrar los cursos y videos reales en vez de una base vacía, `importar/importar.sh`
+**copia** el contenido de producción (Postgres y Storage de Supabase) a los nodos `db` y
+`archivos`. Producción solo se lee. Las API siguen apuntando a los nodos locales.
+
+```bash
+cd importar && cp .env.example .env   # credenciales de Supabase (ignorado por Git)
+./importar.sh descargar               # con internet: respaldo + videos en ./datos
+./importar.sh cargar                  # con db y archivos arriba, antes de las API
+```
+
+`importar/datos/` contiene datos personales (correos, hashes) y está ignorado por Git:
+bórrelo después de usarlo. Con el contenido importado no hace falta `seed_catalog`.

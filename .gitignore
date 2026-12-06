@@ -84,3 +84,6 @@ media/cursos/capsulas-*/.frames-*/
 media/cursos/capsulas-*/.voice_tmp/
 media/cursos/capsulas-*/rec/
 media/cursos/introduccion-ia-docentes-v2/*.mp4
+
+# Production copy for the local nodes (personal data, dumps and media)
+deploy/nodos/importar/datos/
