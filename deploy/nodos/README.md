@@ -59,5 +59,9 @@ cd importar && cp .env.example .env   # credenciales de Supabase (ignorado por G
 ./importar.sh cargar                  # con db y archivos arriba, antes de las API
 ```
 
+Alternativa sin pasar credenciales: quien tiene acceso a Supabase ejecuta `descargar` y
+`empaquetar` (zip con contraseña), envía el zip, y el dueño de `db`/`archivos` lo descomprime
+en `importar/` y ejecuta solo `cargar`.
+
 `importar/datos/` contiene datos personales (correos, hashes) y está ignorado por Git:
 bórrelo después de usarlo. Con el contenido importado no hace falta `seed_catalog`.

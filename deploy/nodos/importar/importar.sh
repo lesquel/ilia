@@ -11,6 +11,7 @@
 #   ./importar.sh cargar      # restore into the db node, upload to archivos
 #   ./importar.sh todo        # both
 #   ./importar.sh verificar   # row counts and object count
+#   ./importar.sh empaquetar  # zip ./datos to hand it over (then: unzip here + cargar)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -25,13 +26,16 @@ leer_env() {  # leer_env <file> <VAR>: value without sourcing the whole file
   sed -n "s/^$2=//p" "$1" | tail -1 | sed -e "s/^['\"]//" -e "s/['\"]\$//"
 }
 
-cargar_config() {
+config_supabase() {
   SUPABASE_DB_URL=$(leer_env .env SUPABASE_DB_URL)
   SUPABASE_S3_ENDPOINT=$(leer_env .env SUPABASE_S3_ENDPOINT)
   SUPABASE_S3_REGION=$(leer_env .env SUPABASE_S3_REGION)
   SUPABASE_S3_ACCESS_KEY=$(leer_env .env SUPABASE_S3_ACCESS_KEY)
   SUPABASE_S3_SECRET_KEY=$(leer_env .env SUPABASE_S3_SECRET_KEY)
   SUPABASE_BUCKET=$(leer_env .env SUPABASE_BUCKET)
+}
+
+cargar_nodos() {  # local node settings: only needed to load, not to download
   PREFIX=$(leer_env ../db/.env NODE_PREFIX); PREFIX=${PREFIX:-ilia}
   PG_USER=$(leer_env ../db/.env POSTGRES_USER); PG_USER=${PG_USER:-ilia}
   PG_DB=$(leer_env ../db/.env POSTGRES_DB); PG_DB=${PG_DB:-ilia}
@@ -52,7 +56,7 @@ aws_en() {  # aws_en <network> <endpoint> <key> <secret> <region> <aws args...>
 }
 
 descargar() {
-  cargar_config
+  config_supabase
   mkdir -p "$MEDIA"; chmod 700 "$DATOS"
   echo "1/2 Dumping the public schema from Supabase..."
   docker run --rm "$PG_IMG" pg_dump "$SUPABASE_DB_URL" \
@@ -66,7 +70,7 @@ descargar() {
 }
 
 cargar() {
-  cargar_config
+  cargar_nodos
   [ -s "$DUMP" ] || { echo "No dump in $DUMP: run ./importar.sh descargar first." >&2; exit 1; }
   docker inspect "$DB_CT" >/dev/null 2>&1 || { echo "Container $DB_CT is not running (guide step 1)." >&2; exit 1; }
   docker inspect "$S3_CT" >/dev/null 2>&1 || { echo "Container $S3_CT is not running (guide step 2)." >&2; exit 1; }
@@ -96,7 +100,7 @@ cargar() {
 }
 
 verificar() {
-  cargar_config
+  cargar_nodos
   echo "Tables with rows in '$PG_DB':"
   docker exec "$DB_CT" psql -U "$PG_USER" -d "$PG_DB" -Atc \
     "SELECT relname || ': ' || n_live_tup FROM pg_stat_user_tables WHERE n_live_tup > 0 ORDER BY relname;" \
@@ -111,7 +115,13 @@ verificar() {
 
 todo() { descargar; cargar; }
 
+empaquetar() {  # zip ./datos to hand it to the db/archivos owner (password-protected)
+  [ -s "$DUMP" ] || { echo "Nothing to pack: run ./importar.sh descargar first." >&2; exit 1; }
+  (cd "$DATOS/.." && zip -r -e -q ilia-contenido.zip datos)
+  echo "Created $(pwd)/ilia-contenido.zip ($(du -h ilia-contenido.zip | cut -f1)). Send the password separately."
+}
+
 case "${1:-}" in
-  descargar|cargar|verificar|todo) "$1" ;;
-  *) echo "Usage: $0 descargar | cargar | todo | verificar" >&2; exit 1 ;;
+  descargar|cargar|verificar|todo|empaquetar) "$1" ;;
+  *) echo "Usage: $0 descargar | empaquetar | cargar | todo | verificar" >&2; exit 1 ;;
 esac
