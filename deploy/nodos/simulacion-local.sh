@@ -43,7 +43,7 @@ ARCHIVOS_ADDR=$H:9100
 ILIA_JWT_SECRET=$JWT
 ILIA_STORAGE_ACCESS_KEY=ilia$S3KEY
 ILIA_STORAGE_SECRET_KEY=$S3KEY
-ILIA_CORS_ORIGINS='["http://localhost:8080"]'
+ILIA_CORS_ORIGINS='["http://localhost:8090","http://localhost:8080"]'
 E
   done
   cat > proxy/.env <<E
@@ -54,7 +54,13 @@ API_A_ADDR=$H:8001
 API_B_ADDR=$H:8002
 ARCHIVOS_ADDR=$H:9100
 E
-  printf 'NODE_PREFIX=%s\nPROXY_ADDR=%s:8080\n' "$P" "$H" > cliente/.env
+  cat > cliente/.env <<E
+NODE_PREFIX=$P
+CLIENTE_BIND=127.0.0.1
+CLIENTE_PORT=8090
+CLIENTE_WEB_URL=http://localhost:8090
+PROXY_ADDR=$H:8080
+E
   echo "env files generated (values not shown)"
 }
 arriba() {
@@ -65,9 +71,11 @@ arriba() {
   migrar
   for n in a b; do (cd api && docker compose --env-file .env.$n up -d --build --wait); done
   (cd proxy && docker compose up -d --wait)
+  (cd cliente && docker compose up -d --build --wait cliente)
 }
 migrar() { (cd api && docker compose --env-file .env.a run --rm --no-deps api alembic upgrade head 2>&1 | tail -2); }
 abajo() {
+  (cd cliente && docker compose --profile pruebas down -v 2>/dev/null) || true
   (cd proxy && docker compose down -v 2>/dev/null) || true
   for n in a b; do (cd api && docker compose --env-file .env.$n down -v 2>/dev/null) || true; done
   (cd archivos && docker compose down -v 2>/dev/null) || true

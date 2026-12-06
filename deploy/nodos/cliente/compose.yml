@@ -1,11 +1,35 @@
-# Nodo 1: cliente. Un contenedor con curl; solo conoce la dirección del proxy.
-#   cp .env.example .env && docker compose run --rm cliente
+# Nodo 1: cliente = la aplicación web real de ILIA (NGINX + export estático de Expo).
+# Sirve las páginas y reenvía /api, /health y /archivos al nodo proxy (mismo origen).
+#   cp .env.example .env && docker compose up -d --build
+# Pruebas con curl (tabla de estados):  docker compose run --rm pruebas
 name: ilia-nodo-cliente
 
 services:
   cliente:
-    image: curlimages/curl:8.11.1
+    build:
+      context: ../../../apps/mobile
+      dockerfile: ../../deploy/nodos/cliente/Dockerfile
+      args:
+        EXPO_PUBLIC_API_URL: ''   # vacío = mismo origen
+        EXPO_PUBLIC_WEB_URL: ${CLIENTE_WEB_URL:?required}
+    image: ilia-web:nodos
     container_name: ${NODE_PREFIX:-ilia}-cliente
+    environment:
+      PROXY_ADDR: ${PROXY_ADDR:?required}
+      NGINX_ENVSUBST_FILTER: ^PROXY_
+    volumes:
+      # The image renders /etc/nginx/templates/*.template with envsubst at start.
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    ports:
+      - '${CLIENTE_BIND:?required}:${CLIENTE_PORT:-80}:80'
+    restart: unless-stopped
+
+  pruebas:
+    profiles: ['pruebas']
+    image: curlimages/curl:8.11.1
+    container_name: ${NODE_PREFIX:-ilia}-cliente-pruebas
     entrypoint: ['/bin/sh', '/pruebas.sh']
     environment:
       PROXY_ADDR: ${PROXY_ADDR:?required}

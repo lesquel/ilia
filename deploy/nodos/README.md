@@ -6,8 +6,8 @@ Cada carpeta es un nodo que se despliega solo, en su propio equipo, con su propi
 
 | Nodo | Carpeta | Qué corre | Puerto | Quién lo debe alcanzar |
 |---|---|---|---|---|
-| 1 Cliente | `cliente/` | curl y guion de pruebas | n/a | n/a |
-| 2 Proxy / balanceador | `proxy/` | NGINX con `upstream` de dos réplicas | 8080 | el cliente |
+| 1 Cliente | `cliente/` | la web real de ILIA (export de Expo servido por NGINX) que reenvía `/api`, `/health` y `/archivos` al proxy; `pruebas` (curl) como perfil opcional | 80 | el público / el navegador |
+| 2 Proxy / balanceador | `proxy/` | NGINX con `upstream` de dos réplicas | 8080 | el nodo cliente |
 | 3 API (réplica A y B) | `api/` | `apps/api`, una réplica por equipo | 8000 | solo el proxy |
 | 4 Base de datos | `db/` | PostgreSQL 17 con `pg_hba` restringido | 5432 | solo las dos API |
 | 5 Archivos | `archivos/` | RustFS (S3) | 9000 | las dos API y el proxy |
@@ -39,6 +39,25 @@ cliente de la tailnet y el filtro por origen real lo aplica la ACL de Tailscale 
 `NODE_PREFIX=lab ./simulacion-local.sh arriba` levanta los cinco nodos como proyectos de Compose
 separados que se hablan por `host.docker.internal` y puertos distintos. Es una simulación de cinco
 equipos, no una prueba de red real. `abajo` la elimina.
+
+## El nodo cliente es la web de ILIA
+
+`cliente/` construye `apps/mobile` (`expo export --platform web`, con `EXPO_PUBLIC_API_URL` vacío:
+mismo origen) en una imagen multi-etapa y lo sirve con NGINX. Las páginas y `/api` comparten origen,
+así que la cookie de sesión (host-only) funciona. `CLIENTE_WEB_URL` se incrusta al construir:
+si cambia la IP, hay que reconstruir (`docker compose up -d --build`). Abra `http://<cliente>` en el navegador.
+
+La tabla de estados con curl sigue disponible: `docker compose run --rm pruebas`.
+
+`ILIA_CORS_ORIGINS` de las API debe incluir el origen del cliente (por ejemplo
+`'["http://100.x.y.c"]'`).
+
+**Videos.** La API firma URLs de S3 con el host de `ILIA_STORAGE_ENDPOINT` (`http://${ARCHIVOS_ADDR}`)
+y el navegador las descarga **directamente** del nodo de archivos, sin pasar por el cliente. Por eso
+el equipo con el navegador debe poder alcanzar `ARCHIVOS_ADDR` (en la demo, estar en la tailnet y que
+la ACL permita 9000 hacia el nodo de archivos). En la simulación local, `host.docker.internal` no se
+resuelve desde el navegador del anfitrión: la web, el catálogo y el registro funcionan, pero el video
+no carga (la URL firmada responde 206 si el host se resuelve, ver pruebas en el PR).
 
 ## Orden de arranque
 
