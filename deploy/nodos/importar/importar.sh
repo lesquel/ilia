@@ -14,6 +14,9 @@
 #   ./importar.sh empaquetar  # zip ./datos to hand it over (then: unzip here + cargar)
 set -euo pipefail
 cd "$(dirname "$0")"
+# Git Bash on Windows: Docker needs a Windows path (C:/...) and no MSYS path rewriting.
+HOST_PWD=$PWD
+if pwd -W >/dev/null 2>&1; then HOST_PWD=$(pwd -W); export MSYS_NO_PATHCONV=1; fi
 
 DATOS=./datos               # ignored by Git: holds personal data
 DUMP=$DATOS/ilia.dump
@@ -50,7 +53,7 @@ cargar_nodos() {  # local node settings: only needed to load, not to download
 
 aws_en() {  # aws_en <network> <endpoint> <key> <secret> <region> <aws args...>
   local net=$1 ep=$2 key=$3 secret=$4 region=$5; shift 5
-  docker run --rm --network "$net" -v "$PWD/$MEDIA:/media" \
+  docker run --rm --network "$net" -v "$HOST_PWD/${MEDIA#./}:/media" \
     -e AWS_ACCESS_KEY_ID="$key" -e AWS_SECRET_ACCESS_KEY="$secret" \
     -e AWS_DEFAULT_REGION="$region" -e AWS_EC2_METADATA_DISABLED=true \
     --entrypoint sh "$AWS_IMG" -c \
