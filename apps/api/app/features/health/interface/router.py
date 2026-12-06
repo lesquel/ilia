@@ -16,6 +16,7 @@ Conflating them is how a database blip becomes a restart loop across every
 replica at once, which turns a short outage into a long one.
 """
 
+import structlog
 from fastapi import APIRouter, Request, Response, status
 from pydantic import BaseModel
 from sqlalchemy import text
@@ -75,10 +76,16 @@ async def ready(request: Request, response: Response) -> ReadinessResponse:
             async with database.session() as session:
                 await session.execute(text("SELECT 1"))
             database_status = "ok"
-        except Exception:
+        except Exception as exc:
             # The reason is not returned: an error from the driver can carry the
             # connection string, and this endpoint is reachable without
-            # credentials. It is logged by the middleware either way.
+            # credentials. Operators get the exception class in the log, tied
+            # to the request by the correlation id; never the message.
+            structlog.get_logger().warning(
+                "readiness_dependency_unavailable",
+                dependency="database",
+                error=type(exc).__name__,
+            )
             database_status = "unreachable"
             response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
 

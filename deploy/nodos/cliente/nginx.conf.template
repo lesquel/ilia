@@ -1,0 +1,68 @@
+# Node 1: serves the exported ILIA web app and reverse-proxies the API to the proxy node.
+# Rendered by the nginx image with envsubst (only PROXY_* is substituted).
+# The SPA route table mirrors apps/mobile/nginx.conf: keep both in sync.
+
+map $http_x_request_id $rid {
+    ""      $request_id;
+    default $http_x_request_id;
+}
+
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    # The published port differs from the container's: never emit http://host/ without it.
+    absolute_redirect off;
+    include /etc/nginx/security-headers.conf;
+
+    # --- Backend, through the proxy node (same origin for the browser) ---------
+    # First regex location, so it wins over the SPA routes below.
+    location ~ ^/(health|api/|archivos/) {
+        proxy_pass http://${PROXY_ADDR};
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Request-Id $rid;
+        proxy_hide_header X-Request-Id;   # the proxy node echoes it; add one copy here
+        add_header X-Request-Id $rid always;
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 10s;
+    }
+
+    # --- Static SPA ------------------------------------------------------------
+    location = /_sitemap.html { return 404; }
+    location ~ ^/catalog/[^/]+/lessons/[^/]+$ { try_files $uri /catalog/[slug]/lessons/[lessonId].html; }
+    location ~ ^/catalog/[^/]+/forum/[^/]+$ { try_files $uri /catalog/[slug]/forum/[threadId].html; }
+    location ~ ^/catalog/[^/]+/forum$ { try_files $uri /catalog/[slug]/forum.html; }
+    location ~ ^/catalog/[^/]+$ { try_files $uri /catalog/[slug].html; }
+    location ~ ^/community/members/[^/]+$ { try_files $uri /community/members/[memberId].html; }
+    location ~ ^/instructor/courses/[^/]+/roster$ { try_files $uri /instructor/courses/[courseId]/roster.html; }
+    location ~ ^/instructor/courses/[^/]+$ { try_files $uri /instructor/courses/[courseId].html; }
+    location ~ ^/lab/compare/[^/]+$ { try_files $uri /lab/compare/[activityId].html; }
+    location ~ ^/lab/submissions/[^/]+$ { try_files $uri /lab/submissions/[submissionId].html; }
+    location ~ ^/lab/[^/]+$ { try_files $uri /lab/[activityId].html; }
+    location ~ ^/verify/[^/]+$ { try_files $uri /verify/[code].html; }
+
+    location / {
+        include /etc/nginx/security-headers.conf;
+        try_files $uri $uri.html $uri/ /+not-found.html;
+    }
+
+    location /_expo/ {
+        include /etc/nginx/security-headers.conf;
+        expires 1y;
+        add_header Cache-Control "public, immutable" always;
+    }
+
+    location = /index.html {
+        include /etc/nginx/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+    gzip_min_length 1024;
+}

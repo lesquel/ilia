@@ -1,0 +1,45 @@
+# Nodo 5: almacenamiento S3 (RustFS) con el bucket privado de ILIA.
+#   cp .env.example .env && docker compose up -d
+name: ilia-nodo-archivos
+
+services:
+  rustfs:
+    image: rustfs/rustfs:1.0.5
+    container_name: ${NODE_PREFIX:-ilia}-archivos
+    command: ['/data']
+    environment:
+      RUSTFS_ACCESS_KEY: ${ILIA_STORAGE_ACCESS_KEY:?required}
+      RUSTFS_SECRET_KEY: ${ILIA_STORAGE_SECRET_KEY:?required}
+      RUSTFS_ADDRESS: ':9000'
+      RUSTFS_CONSOLE_ENABLE: 'false'
+      RUSTFS_OBS_LOGGER_LEVEL: error
+    volumes:
+      - datos:/data
+    ports:
+      - '${ARCHIVOS_BIND:?required}:${ARCHIVOS_PORT:-9000}:9000'
+    healthcheck:
+      test: ['CMD', 'curl', '--fail', 'http://127.0.0.1:9000/health']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # One-shot: creates the private bucket, then exits.
+  bucket:
+    image: public.ecr.aws/aws-cli/aws-cli:latest
+    entrypoint: ['/bin/sh', '/init/init-bucket.sh']
+    environment:
+      AWS_ACCESS_KEY_ID: ${ILIA_STORAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${ILIA_STORAGE_SECRET_KEY}
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_EC2_METADATA_DISABLED: 'true'
+      S3_ENDPOINT: http://rustfs:9000
+      ILIA_STORAGE_BUCKET: ${ILIA_STORAGE_BUCKET:-ilia}
+    volumes:
+      - ../../storage/init-bucket.sh:/init/init-bucket.sh:ro
+    depends_on:
+      rustfs: { condition: service_healthy }
+    restart: 'no'
+
+volumes:
+  datos:

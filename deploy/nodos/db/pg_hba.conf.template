@@ -1,0 +1,6 @@
+# Local socket: healthcheck and the init scripts of the image.
+local   all   all                    trust
+# Network: only the two API nodes (CIDR, e.g. 100.64.0.12/32), with SCRAM.
+host    ilia  ilia  __API_A__        scram-sha-256
+host    ilia  ilia  __API_B__        scram-sha-256
+# Everything else has no matching rule and is rejected.

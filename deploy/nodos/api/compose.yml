@@ -1,0 +1,34 @@
+# Nodo 3: una réplica de la API. Se despliega en DOS equipos (A y B) con el mismo
+# archivo y un .env distinto (INSTANCE y API_BIND).
+#   cp .env.example .env && docker compose up -d --build
+# Migración (solo una vez, desde cualquiera de las dos):
+#   docker compose run --rm --no-deps api alembic upgrade head
+name: ilia-nodo-api-${INSTANCE:-a}
+
+services:
+  api:
+    build:
+      context: ../../../apps/api
+    image: ilia-api:nodos
+    container_name: ${NODE_PREFIX:-ilia}-api-${INSTANCE:-a}
+    environment:
+      ILIA_ENVIRONMENT: staging          # production exige cookies Secure (HTTPS)
+      ILIA_DATABASE_URL: ${ILIA_DATABASE_URL:?required}
+      ILIA_JWT_SECRET: ${ILIA_JWT_SECRET:?required}   # igual en las dos réplicas
+      ILIA_CORS_ORIGINS: ${ILIA_CORS_ORIGINS:?required}
+      ILIA_COOKIE_SECURE: 'false'
+      ILIA_STORAGE_PROVIDER: s3
+      ILIA_STORAGE_BUCKET: ${ILIA_STORAGE_BUCKET:-ilia}
+      ILIA_STORAGE_REGION: us-east-1
+      ILIA_STORAGE_ACCESS_KEY: ${ILIA_STORAGE_ACCESS_KEY:?required}
+      ILIA_STORAGE_SECRET_KEY: ${ILIA_STORAGE_SECRET_KEY:?required}
+      ILIA_STORAGE_ENDPOINT: http://${ARCHIVOS_ADDR:?required}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    ports:
+      # Solo en la interfaz privada: el proxy es quien la alcanza.
+      - '${API_BIND:?required}:${API_PORT:-8000}:8000'
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ['no-new-privileges:true']
+    restart: unless-stopped
