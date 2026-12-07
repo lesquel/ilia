@@ -18,8 +18,10 @@ from fastapi.staticfiles import StaticFiles
 from app.core.config import Settings, get_settings
 from app.core.database import Database
 from app.core.errors import register_error_handlers
+from app.core.events import EventBus
 from app.core.logging import configure_logging
 from app.core.middleware import CorrelationIdMiddleware, RequestSessionMiddleware
+from app.features.admin.application.use_cases import RecordCourseStatusAudit
 from app.features.admin.interface.dependencies import build_admin_container
 from app.features.admin.interface.router import router as admin_router
 from app.features.auth.interface.code_module import router as code_module_router
@@ -108,6 +110,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.instructor = build_instructor_container(settings, database)
     app.state.admin = build_admin_container(settings, database)
     app.state.billing = build_billing_container(settings, database)
+
+    # In-process domain events. Producers receive the bus by injection; the
+    # subscriptions are made here so no feature imports another's handlers.
+    app.state.events = EventBus()
+    RecordCourseStatusAudit(audit=app.state.admin["audit"]).subscribe_to(app.state.events)
 
     # The evaluation quota runs on plans once billing is configured. Wired here,
     # at the composition root, so neither feature imports the other's container.
