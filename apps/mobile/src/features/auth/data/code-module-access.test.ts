@@ -60,4 +60,14 @@ describe('Official code module handoff', () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(mocks.post).not.toHaveBeenCalled();
   });
+  it('allows plain HTTP on a Tailscale tailnet IP and rejects other HTTP IPs', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ token: 'csrf' }) })
+      .mockResolvedValueOnce({ ok: true });
+    await openOfficialCodeModule('http://100.103.219.81:8010');
+    expect(assign).toHaveBeenCalledWith('http://100.103.219.81:8010/modulo');
+    for (const bad of ['http://100.128.0.1:8010', 'http://100.63.255.255:8010', 'http://192.168.1.5:8010']) {
+      await expect(openOfficialCodeModule(bad)).rejects.toThrow('HTTPS');
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });
