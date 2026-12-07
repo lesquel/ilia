@@ -70,6 +70,8 @@ apps/api/ilia-local.sqlite3*
 /tmp/
 .vercel
 .env*
+!deploy/nodos/*/.env.example
+deploy/nodos/.simulacion-secretos
 
 # Static web export baked for the Vercel deploy. Rebuilt with expo export.
 apps/api/web-dist/
@@ -82,3 +84,7 @@ media/cursos/capsulas-*/.frames-*/
 media/cursos/capsulas-*/.voice_tmp/
 media/cursos/capsulas-*/rec/
 media/cursos/introduccion-ia-docentes-v2/*.mp4
+
+# Production copy for the local nodes (personal data, dumps and media)
+deploy/nodos/importar/datos/
+deploy/nodos/importar/ilia-contenido.zip

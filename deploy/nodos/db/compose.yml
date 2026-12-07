@@ -1,0 +1,32 @@
+# Nodo 4: PostgreSQL. Se despliega solo, en su propio equipo.
+#   cp .env.example .env && docker compose up -d
+# El puerto se publica SOLO en DB_BIND (IP privada o de Tailscale), nunca en 0.0.0.0,
+# y pg_hba.conf solo acepta a las dos API.
+name: ilia-nodo-db
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: ${NODE_PREFIX:-ilia}-db
+    entrypoint: ['/bin/sh', '/etc/ilia/entrypoint.sh']
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ilia}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_DB: ${POSTGRES_DB:-ilia}
+      DB_ALLOW_API_A: ${DB_ALLOW_API_A:?required}
+      DB_ALLOW_API_B: ${DB_ALLOW_API_B:?required}
+    volumes:
+      - ./entrypoint.sh:/etc/ilia/entrypoint.sh:ro
+      - ./pg_hba.conf.template:/etc/ilia/pg_hba.conf.template:ro
+      - datos:/var/lib/postgresql/data
+    ports:
+      - '${DB_BIND:?required}:${DB_PORT:-5432}:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-ilia} -d ${POSTGRES_DB:-ilia}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  datos:
