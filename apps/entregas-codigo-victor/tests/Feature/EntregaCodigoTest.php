@@ -90,9 +90,10 @@ class EntregaCodigoTest extends TestCase
             ->assertSee('Mi espacio')
             ->assertSee('Suma de una lista')
             ->assertSee('Pendiente')
-            ->assertSee(route('module.exercise', 1))
+            ->assertSee(route('module.course', ['course' => 'sin-curso']))
             ->assertDontSee('name="code"', false);
 
+        $this->get('/modulo/cursos/sin-curso')->assertOk()->assertSee(route('module.exercise', 1));
         $this->get('/tareas/1')
             ->assertOk()
             ->assertSee('Suma de una lista')
@@ -127,7 +128,7 @@ class EntregaCodigoTest extends TestCase
 
         $this->actingAs($instructor)->get('/modulo')
             ->assertOk()->assertSee('Mi espacio')->assertSee('Mis tareas')
-            ->assertSee('Otra tarea')->assertSee('1 entrega')->assertDontSee('Tarea ajena');
+            ->assertSee('Otra tarea')->assertSee('2 entregas')->assertDontSee('Tarea ajena');
         $this->get('/instructor/tareas/1')
             ->assertOk()->assertSee('Suma de una lista')->assertSee($student->name)
             ->assertSee(route('module.review', $first))->assertDontSee(route('module.review', $second));

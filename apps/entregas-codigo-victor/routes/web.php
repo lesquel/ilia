@@ -16,6 +16,9 @@ Route::post('/acceso/login', [Practice::class, 'login'])->middleware('throttle:1
 Route::middleware('auth')->group(function () {
     Route::post('/acceso/salir', [Practice::class, 'logout'])->name('module.logout');
     Route::get('/modulo', [Practice::class, 'dashboard'])->name('module.dashboard');
+    Route::get('/modulo/cursos/{course}', [Practice::class, 'course'])
+        ->where('course', '[a-zA-Z0-9-]+')->name('module.course');
+    Route::get('/instructor/tareas/nueva', [Practice::class, 'newExercise'])->name('module.task.create');
     Route::get('/tareas/{id}', [Practice::class, 'exercise'])->whereNumber('id')->name('module.exercise');
     Route::post('/tareas', [Practice::class, 'createExercise'])->name('module.exercises');
     Route::get('/instructor/tareas/{id}', [Practice::class, 'instructorExercise'])
@@ -44,4 +47,12 @@ Route::middleware('auth')->group(function () {
         ->whereUuid('id')->name('module.reports.show');
     Route::get('/reportes-entregas/{id}/descargar', [ReporteEntregasController::class, 'descargar'])
         ->whereUuid('id')->name('module.reports.download');
+});
+
+// Práctica 3.2: cursos, agenda y enrutamiento de eventos.
+Route::middleware('auth')->group(function () {
+    Route::get('/api/practica/cursos', [\App\Http\Controllers\AgendaController::class, 'cursos'])->name('module.agenda.courses');
+    Route::post('/tareas/{id}/fecha', [\App\Http\Controllers\AgendaController::class, 'fecha'])->whereNumber('id')->name('module.agenda.date');
+    Route::post('/api/practica/agenda/eventos', [\App\Http\Controllers\AgendaController::class, 'evento'])->middleware('throttle:30,1');
+    Route::get('/api/practica/agenda/eventos/{id}', [\App\Http\Controllers\AgendaController::class, 'show'])->whereUuid('id');
 });

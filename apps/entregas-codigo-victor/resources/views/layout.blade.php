@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title') · ILIA</title>
     <link rel="stylesheet" href="{{ asset('practica/module.css') }}">
+    <link rel="stylesheet" href="{{ asset('practica/courses.css') }}">
 </head>
 <body>
     <header class="topbar">
@@ -21,14 +22,13 @@
         </div>
     </header>
     <main class="container">
-        <p>
+        <div class="module-context"><p>
             @if (auth()->user()?->ilia_user_id)
                 Cuenta oficial de ILIA · {{ auth()->user()->name }}
             @else
                 Acceso de práctica
             @endif
-            · <a href="{{ rtrim(config('practica.ilia_origin'), '/') }}">Volver a ILIA</a>
-        </p>
+        </p><a href="{{ rtrim(config('practica.ilia_origin'), '/') }}">Volver a ILIA ↗</a></div>
         @yield('content')
     </main>
 </body>

@@ -62,7 +62,8 @@ class IntegracionIliaTest extends TestCase
     {
         $result = $this->response($role);
         $this->fake(['*/exchange' => Http::response($result),
-            '*/identity' => Http::response(['user' => $result['user']])]);
+            '*/identity' => Http::response(['user' => $result['user']]),
+            '*/courses' => Http::response(['user' => $result['user'], 'courses' => []])]);
         $this->postJson('/acceso/ilia', ['ticket' => 'temporary-ticket-fixture'])->assertOk();
         return User::where('ilia_user_id', $this->uuid)->firstOrFail();
     }
@@ -135,7 +136,8 @@ class IntegracionIliaTest extends TestCase
         $this->fake(['*' => Http::failedConnection()]);
         $this->get('/modulo')->assertStatus(503)->assertSee('No pudimos continuar');
         $this->assertAuthenticatedAs($user);
-        $this->fake(['*' => Http::response(['user' => $this->identity('instructor')])]);
+        $this->fake(['*/courses' => Http::response(['user' => $this->identity('instructor'), 'courses' => []]),
+            '*' => Http::response(['user' => $this->identity('instructor')])]);
         $this->get('/modulo')->assertOk();
     }
 
