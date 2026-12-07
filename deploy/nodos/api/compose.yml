@@ -17,6 +17,8 @@ services:
       ILIA_JWT_SECRET: ${ILIA_JWT_SECRET:?required}   # igual en las dos réplicas
       ILIA_CORS_ORIGINS: ${ILIA_CORS_ORIGINS:?required}
       ILIA_COOKIE_SECURE: 'false'
+      # Opcional: vacío = módulo de entregas desactivado (el ticket responde 503).
+      ILIA_CODE_MODULE_SHARED_SECRET: ${ILIA_CODE_MODULE_SHARED_SECRET:-}
       ILIA_STORAGE_PROVIDER: s3
       ILIA_STORAGE_BUCKET: ${ILIA_STORAGE_BUCKET:-ilia}
       ILIA_STORAGE_REGION: us-east-1

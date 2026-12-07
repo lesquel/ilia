@@ -59,6 +59,22 @@ la ACL permita 9000 hacia el nodo de archivos). En la simulación local, `host.d
 resuelve desde el navegador del anfitrión: la web, el catálogo y el registro funcionan, pero el video
 no carga (la URL firmada responde 206 si el host se resuelve, ver pruebas en el PR).
 
+## Módulo de entregas (servicio 6, opcional)
+
+El módulo de código (`apps/entregas-codigo-victor`, Laravel) corre como sexto servicio en el equipo
+de quien abre la web, en `http://localhost:8010` (cumple la regla https/localhost del botón y comparte
+sitio para las cookies). Todo está apagado si las variables van vacías.
+
+1. API (ambas réplicas): `ILIA_CODE_MODULE_SHARED_SECRET` (32+ bytes, distinto de `ILIA_JWT_SECRET`) y
+   `ILIA_CORS_ORIGINS` con `"http://localhost"`; `docker compose up -d`.
+2. Cliente: `EXPO_PUBLIC_CODE_MODULE_URL=http://localhost:8010` y `EXPO_PUBLIC_CODE_MODULE_AUTH_MODE=ilia`
+   en `cliente/.env`; `docker compose up -d --build`. Se incrustan al construir.
+3. Módulo: `.env` con `ILIA_API_URL=http://localhost:8080/api/v1` (el proxy), `ILIA_MODULE_SHARED_SECRET`
+   (la misma clave), `ILIA_PRACTICE_ENABLED=true`, `ILIA_WEB_ORIGIN=http://localhost`,
+   `SESSION_SECURE_COOKIE=false`; `composer install`, `php artisan migrate` y
+   `php artisan serve --host 127.0.0.1 --port 8010`.
+4. Abra la web en `http://localhost` (no por la IP de Tailscale).
+
 ## Orden de arranque
 
 `db` -> `archivos` -> migración (desde una API) -> `api` A y B -> `proxy` -> `cliente`.

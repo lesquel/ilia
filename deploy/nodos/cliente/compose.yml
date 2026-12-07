@@ -12,6 +12,9 @@ services:
       args:
         EXPO_PUBLIC_API_URL: ''   # vacío = mismo origen
         EXPO_PUBLIC_WEB_URL: ${CLIENTE_WEB_URL:?required}
+        # Opcionales: vacíos = sin botón del módulo de entregas.
+        EXPO_PUBLIC_CODE_MODULE_URL: ${EXPO_PUBLIC_CODE_MODULE_URL:-}
+        EXPO_PUBLIC_CODE_MODULE_AUTH_MODE: ${EXPO_PUBLIC_CODE_MODULE_AUTH_MODE:-}
     image: ilia-web:nodos
     container_name: ${NODE_PREFIX:-ilia}-cliente
     environment:

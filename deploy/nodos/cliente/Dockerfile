@@ -12,8 +12,13 @@ COPY . .
 # page, so the session cookie (host-only) and the pages share one origin.
 ARG EXPO_PUBLIC_API_URL=""
 ARG EXPO_PUBLIC_WEB_URL=""
+# Optional code-delivery module (empty = feature off, no button rendered).
+ARG EXPO_PUBLIC_CODE_MODULE_URL=""
+ARG EXPO_PUBLIC_CODE_MODULE_AUTH_MODE=""
 ENV EXPO_PUBLIC_API_URL=${EXPO_PUBLIC_API_URL} \
-    EXPO_PUBLIC_WEB_URL=${EXPO_PUBLIC_WEB_URL}
+    EXPO_PUBLIC_WEB_URL=${EXPO_PUBLIC_WEB_URL} \
+    EXPO_PUBLIC_CODE_MODULE_URL=${EXPO_PUBLIC_CODE_MODULE_URL} \
+    EXPO_PUBLIC_CODE_MODULE_AUTH_MODE=${EXPO_PUBLIC_CODE_MODULE_AUTH_MODE}
 RUN npx expo export --platform web --output-dir dist
 
 FROM nginx:1.27-alpine AS runtime
