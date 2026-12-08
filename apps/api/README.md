@@ -283,12 +283,23 @@ Carga los tres slugs de `app/content/teacher_catalog.py`:
 `evaluacion-asistida-por-ia`. Es el contenido de la primera charla, no un
 relleno. Idempotente. Corre también en producción.
 
-El instructor de demo, la contraseña y el código de cohorte siguen en
-`scripts.seed_demo`, que se niega a correr en producción:
+Las cuentas demo (admin / instructor / estudiante), la contraseña y el código
+de cohorte siguen en `scripts.seed_demo`, que se niega a correr en producción:
 
 ```bash
 uv run python -m scripts.seed_demo
+# o: docker compose run --rm api python -m scripts.seed_demo
 ```
+
+Logins locales que imprime el script (misma clave `una-clave-larga`):
+
+| Rol | Correo |
+|---|---|
+| admin | `admin@ilia.demo` |
+| instructor | `instructor@ilia.demo` |
+| estudiante | `estudiante@ilia.demo` |
+
+El estudiante queda inscrito en `python-para-docentes-demo`.
 
 ## Inscripción y progreso
 

@@ -68,6 +68,19 @@ def test_demo_seed_still_refuses_production() -> None:
     assert "Refusing to seed demo data in production" in source
 
 
+def test_demo_seed_exposes_admin_instructor_and_student() -> None:
+    from scripts.seed_demo import DEMO_PASSWORD, DEMO_USERS
+
+    by_role = {row["role"]: row["email"] for row in DEMO_USERS[:3]}
+    assert by_role == {
+        "admin": "admin@ilia.demo",
+        "instructor": "instructor@ilia.demo",
+        "student": "estudiante@ilia.demo",
+    }
+    assert DEMO_PASSWORD == "una-clave-larga"
+    assert len(DEMO_PASSWORD) >= 12
+
+
 def test_canonical_rubric_has_a_stable_identity() -> None:
     assert isinstance(CANONICAL_RUBRIC_ID, UUID)
     assert CANONICAL_RUBRIC_NAME == "Rúbrica base de prompting"
