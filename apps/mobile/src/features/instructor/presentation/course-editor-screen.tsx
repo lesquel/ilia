@@ -17,7 +17,7 @@ import {
   useUnpublishCourse,
 } from '@/features/instructor/application/use-instructor';
 import { canPublish } from '@/features/instructor/domain/entities';
-import { ActivityComposer } from '@/features/instructor/presentation/activity-composer';
+import { CourseContentComposer } from '@/features/instructor/presentation/course-content-composer';
 import { CourseEditorScreenSkeleton } from '@/features/instructor/presentation/course-editor-screen-skeleton';
 import { CourseDetailsForm } from '@/features/instructor/presentation/course-details-form';
 import { LessonMediaControl } from '@/features/instructor/presentation/lesson-media-control';
@@ -365,16 +365,11 @@ export function CourseEditorScreen() {
                 </View>
               </SubCard>
             ) : (
-              <OutlineButton
-                glyph={Plus}
-                label="Agregar lección"
-                onPress={() => setLessonFor(module.id)}
-              />
+              <CourseContentComposer courseId={course.id} moduleId={module.id}
+                onLesson={() => setLessonFor(module.id)} />
             )}
 
-            {/* The activity is what the course is for; the lessons lead up to
-                it. Offered on every module, right where the lessons are. */}
-            <ActivityComposer courseId={course.id} moduleId={module.id} />
+
           </View>
         </Card>
       ))}

@@ -186,6 +186,10 @@ for (const form of document.querySelectorAll('.editor')) {
                 }[data.error] || data.error || 'La ejecución falló.';
                 throw new Error(detail);
             }
+            if (data.status === 'pending_review') {
+                result.textContent = 'Esta tarea se revisa manualmente por el instructor.';
+                return;
+            }
             const rows = data.public_results ?? [];
             const lines = rows.map((row) => `${row.passed ? '✓' : '✗'} ${row.name}${row.stdout ? ` → ${row.stdout}` : ''}`);
             const summary = rows.length
@@ -317,6 +321,7 @@ for (const form of document.querySelectorAll('.editor')) {
             form.dataset.submission = String(body.data.submission_id);
             form.dataset.canResubmit = '0';
             form.dataset.awaiting = '1';
+            form.querySelector('[data-attempts-link]')?.removeAttribute('hidden');
             if (submit) {
                 submit.disabled = true;
                 submit.textContent = 'En revisión';

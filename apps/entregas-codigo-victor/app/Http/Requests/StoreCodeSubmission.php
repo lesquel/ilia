@@ -68,36 +68,12 @@ class StoreCodeSubmission extends FormRequest
                 $validator->errors()->add('language', 'Usa el lenguaje de la tarea.');
             }
 
-            $exerciseId = (int) $this->input('exercise_id');
-            $studentId = (int) $this->user()->id;
-            $attempts = (int) DB::table('submissions')
-                ->where('exercise_id', $exerciseId)
-                ->where('student_id', $studentId)
-                ->count();
-
-            if ($attempts >= 3) {
-                $validator->errors()->add('code', 'Ya usaste los 3 intentos de esta tarea.');
-
-                return;
-            }
-
-            $latestId = DB::table('submissions')
-                ->where('exercise_id', $exerciseId)
-                ->where('student_id', $studentId)
-                ->orderByDesc('id')
-                ->value('id');
-            if ($latestId) {
-                $latestGrade = DB::table('submission_grades')->where('submission_id', $latestId)->first();
-                if ($latestGrade && $latestGrade->decision === 'approved') {
-                    $validator->errors()->add('code', 'Esta tarea ya fue aprobada. No hace falta volver a entregar.');
-
-                    return;
-                }
-                if ($latestGrade === null) {
-                    $validator->errors()->add(
-                        'code',
-                        'Ya tienes una entrega en revisión. Espera la nota del instructor antes de enviar otra.',
-                    );
+            $exercise = DB::table('exercises')->find((int) $this->input('exercise_id'));
+            try {
+                app(\App\Services\IntentosTarea::class)->comprobar($exercise, (int) $this->user()->id);
+            } catch (\Illuminate\Validation\ValidationException $error) {
+                foreach ($error->errors() as $field => $messages) {
+                    foreach ($messages as $message) $validator->errors()->add($field, $message);
                 }
             }
         }];

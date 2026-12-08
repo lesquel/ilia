@@ -31,6 +31,17 @@ final class SubmissionPipeline
 
     public function run(object $exercise, int $userId, string $code, ?int $submissionId, bool $includeHidden): array
     {
+        $tests = $this->testsFor($exercise->id, $includeHidden);
+        if ($tests === []) {
+            // Sin casos configurados no se ejecuta código ni se inventa una aprobación.
+            return ['error' => null, 'result' => [
+                'status' => 'pending_review', 'language' => $exercise->language,
+                'timed_out' => false, 'duration_ms' => 0,
+                'passed' => 0, 'failed' => 0, 'passed_count' => 0,
+                'public_results' => [], 'hidden_failed' => 0, 'error' => null,
+                'message' => 'Pendiente de revisión del instructor.',
+            ]];
+        }
         $key = 'code-runs:'.$userId.':'.now()->toDateString();
         $count = (int) Cache::get($key, 0);
         if ($count >= (int) config('code_runner.daily_runs')) {
@@ -38,7 +49,7 @@ final class SubmissionPipeline
         }
         Cache::put($key, $count + 1, now()->endOfDay());
 
-        $result = $this->runner->execute($exercise->language, $code, $this->testsFor($exercise->id, $includeHidden), (int) ($exercise->time_limit_ms ?? 3000));
+        $result = $this->runner->execute($exercise->language, $code, $tests, (int) ($exercise->time_limit_ms ?? 3000));
         DB::table('submission_runs')->insert([
             'submission_id' => $submissionId,
             'user_id' => $userId,
@@ -65,7 +76,8 @@ final class SubmissionPipeline
         $marks = DB::table('exercise_watermarks')->where('exercise_id', $exercise->id)->where('active', true)
             ->get(['kind', 'payload'])->map(fn ($row) => ['kind' => $row->kind, 'payload' => $row->payload])->all();
         $peer = 0.0;
-        $others = DB::table('submissions')->where('exercise_id', $exercise->id)->where('id', '!=', $submissionId)->pluck('code');
+        $others = DB::table('submissions')->where('exercise_id', $exercise->id)
+            ->where('student_id', '!=', $studentId)->where('id', '!=', $submissionId)->pluck('code');
         foreach ($others as $other) {
             $peer = max($peer, $this->similarity->score($code, (string) $other));
         }

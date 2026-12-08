@@ -22,6 +22,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/instructor/tareas/nueva', [Practice::class, 'newExercise'])->name('module.task.create');
     Route::get('/tareas/{id}', [Practice::class, 'exercise'])->whereNumber('id')->name('module.exercise');
     Route::post('/tareas', [Practice::class, 'createExercise'])->name('module.exercises');
+    Route::get('/tareas/{id}/intentos/{submissionId}', [Practice::class, 'studentAttempt'])
+        ->whereNumber('id')->whereNumber('submissionId')->name('module.student.attempt');
+    Route::post('/instructor/tareas/{id}/intentos', [Practice::class, 'updateAttemptLimit'])
+        ->whereNumber('id')->name('module.attempts.limit');
     Route::get('/instructor/tareas/{id}', [Practice::class, 'instructorExercise'])
         ->whereNumber('id')->name('module.instructor.exercise');
     Route::get('/entregas/{id}', [Practice::class, 'review'])->whereNumber('id')->name('module.review');

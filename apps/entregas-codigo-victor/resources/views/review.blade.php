@@ -1,7 +1,7 @@
 @extends('layout')
 @section('title', 'Revisar entrega')
 @section('content')
-    <a class="back" href="{{ route('module.instructor.exercise', $submission->exercise_id) }}">← Volver a entregas</a>
+    <a class="back" href="{{ route('module.instructor.exercise', ['id'=>$submission->exercise_id,'student'=>$submission->student_id]) }}">← Volver a entregas</a>
     @php
         $band = $assessment->band ?? null;
         $bandLabel = ['low' => 'Bajo', 'medium' => 'Medio', 'high' => 'Alto'][$band] ?? 'Sin calcular';
@@ -46,6 +46,8 @@
         <div><dt>Uso de IA declarado</dt><dd>{{ ['none' => 'Ninguno', 'consultation' => 'Consulta', 'generation' => 'Generación de código'][$submission->ai_usage] ?? $submission->ai_usage }}</dd></div>
         @if($run)
         <div><dt>Tests al entregar</dt><dd>{{ $run->passed }} ok · {{ $run->failed }} falla</dd></div>
+        @else
+        <div><dt>Evaluación</dt><dd>Revisión manual del instructor</dd></div>
         @endif
         @if($grade)
         <div><dt>Tu nota</dt><dd>{{ $grade->score }} / 5 · {{ $grade->decision === 'approved' ? 'Aprobada' : 'A corregir' }}</dd></div>

@@ -1,3 +1,4 @@
+import { codeModulePath, type CodeModuleDestination } from '@/features/auth/domain/code-module-destination';
 import { httpClient } from '@/core/api/http-client';
 import { authRepository } from '@/features/auth/data/auth-repository';
 
@@ -5,8 +6,12 @@ export const codeModuleUrl = process.env.EXPO_PUBLIC_CODE_MODULE_URL?.replace(/\
 // Opt-in keeps previous academic setups working with their existing variables.
 export const officialCodeModule = process.env.EXPO_PUBLIC_CODE_MODULE_AUTH_MODE === 'ilia';
 
-export async function openOfficialCodeModule(url = codeModuleUrl): Promise<void> {
+export async function openOfficialCodeModule(
+  url = codeModuleUrl,
+  destination: CodeModuleDestination = {},
+): Promise<void> {
   if (!url) throw new Error('El módulo de código no está configurado.');
+  const path = codeModulePath(destination);
   const target = new URL(url);
   if (target.protocol !== 'https:' && !(target.protocol === 'http:' &&
       ['localhost', '127.0.0.1'].includes(target.hostname))) {
@@ -38,7 +43,7 @@ export async function openOfficialCodeModule(url = codeModuleUrl): Promise<void>
     const body = await response.json().catch(() => null);
     throw new Error(typeof body?.message === 'string' ? body.message : 'No se pudo abrir el módulo.');
   }
-  window.location.assign(`${url}/modulo`);
+  window.location.assign(`${url}${path}`);
 }
 
 export async function signInToCodeModule(

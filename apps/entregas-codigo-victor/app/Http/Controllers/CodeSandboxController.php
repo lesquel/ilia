@@ -207,7 +207,8 @@ class CodeSandboxController extends Controller
             ->where('exercise_id', $submission->exercise_id)
             ->where('student_id', $submission->student_id)
             ->count();
-        $attemptsLeft = max(0, 3 - $attemptsUsed);
+        $exercise = DB::table('exercises')->find($submission->exercise_id);
+        $attemptsLeft = max(0, app(\App\Services\IntentosTarea::class)->limite($exercise) - $attemptsUsed);
 
         if ($data['decision'] === 'revise') {
             $title = 'Debes corregir tu entrega';

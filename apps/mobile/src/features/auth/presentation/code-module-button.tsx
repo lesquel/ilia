@@ -10,9 +10,13 @@ import {
 export function CodeModuleButton({
   label = 'Entrar al módulo de código',
   pendingLabel = 'Abriendo módulo…',
+  courseId,
+  createTask = false,
 }: {
   label?: string;
   pendingLabel?: string;
+  courseId?: string;
+  createTask?: boolean;
 } = {}) {
   const theme = useTheme();
   const [pending, setPending] = useState(false);
@@ -24,7 +28,7 @@ export function CodeModuleButton({
     setPending(true);
     setError('');
     try {
-      await openOfficialCodeModule();
+      await openOfficialCodeModule(codeModuleUrl, { courseId, createTask });
     } catch (cause) {
       setError(cause instanceof Error && !(cause instanceof TypeError)
         ? cause.message : 'No pudimos conectar con el módulo de código. Inténtalo nuevamente.');

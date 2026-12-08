@@ -14,7 +14,7 @@
     </div>
     @if($pendingRevise->isNotEmpty())
         @foreach($pendingRevise as $task)
-            @php($left = max(0, 3 - (int) ($task->submission_count ?? 0)))
+            @php($left = max(0, app(\App\Services\IntentosTarea::class)->limite($task) - (int) ($task->submission_count ?? 0)))
             <article class="row item submission-row is-unread">
                 <div class="submission-meta">
                     <h3>{{ $task->title }}</h3>
@@ -22,7 +22,7 @@
                         @if($left > 0)
                             El instructor pidió corrección. Puedes editar el código o subir otro archivo. Te quedan {{ $left }} {{ $left === 1 ? 'intento' : 'intentos' }}.
                         @else
-                            El instructor pidió corrección, pero ya usaste los 3 intentos.
+                            El instructor pidió corrección, pero ya usaste los {{ app(\App\Services\IntentosTarea::class)->limite($task) }} intentos.
                         @endif
                     </p>
                 </div>

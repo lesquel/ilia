@@ -76,36 +76,6 @@ class CodePracticeController extends Controller
         if ($user->role === 'instructor' && $user->ilia_user_id) {
             $courses = app(CursosEjercicios::class)->incluirCursos($courses, app(CursosIlia::class)->listar($request));
         }
-        $recentSubmissions = collect();
-        if ($user->role === 'instructor') {
-            $recentSubmissions = DB::table('submissions')
-                ->join('exercises', 'exercises.id', '=', 'submissions.exercise_id')
-                ->join('users', 'users.id', '=', 'submissions.student_id')
-                ->leftJoin('submission_grades', 'submission_grades.submission_id', '=', 'submissions.id')
-                ->where('exercises.instructor_id', $user->id)
-                ->orderByDesc('submissions.id')
-                ->limit(12)
-                ->get([
-                    'submissions.id',
-                    'submissions.submitted_at',
-                    'exercises.id as exercise_id',
-                    'exercises.title as exercise_title',
-                    'users.name as student_name',
-                    'users.email as student_email',
-                    'users.ilia_email as student_ilia_email',
-                    'submission_grades.score as grade_score',
-                    'submission_grades.decision as grade_decision',
-                ])
-                ->map(function ($row) {
-                    $row->ai_band = DB::table('submission_ai_assessments')
-                        ->where('submission_id', $row->id)
-                        ->orderByDesc('id')
-                        ->value('band');
-
-                    return $row;
-                });
-        }
-
         $notifications = collect();
         if ($user->role === 'student') {
             $notifications = DB::table('practice_notifications')
@@ -118,7 +88,6 @@ class CodePracticeController extends Controller
         return view($user->role === 'student' ? 'student-home' : 'instructor', [
             'studentName' => $user->name, 'instructorName' => $user->name,
             'exercises' => $exercises, 'courses' => $courses,
-            'recentSubmissions' => $recentSubmissions,
             'notifications' => $notifications,
         ]);
     }
@@ -155,6 +124,9 @@ class CodePracticeController extends Controller
     {
         abort_unless($request->user()->role === 'instructor', 403);
         $selectedCourse = $request->validate(['curso' => ['nullable', 'string', 'max:80']])['curso'] ?? '';
+        if ($selectedCourse !== '' && $request->user()->ilia_user_id) {
+            abort_unless(collect(app(CursosIlia::class)->listar($request))->contains('id', $selectedCourse), 404);
+        }
         return view('task-create', compact('selectedCourse'));
     }
 
@@ -196,27 +168,42 @@ class CodePracticeController extends Controller
         $exercise = DB::table('exercises')->where('instructor_id', $user->id)->find($id);
         abort_unless($exercise, 404);
 
-        $submissions = DB::table('submissions')
-            ->join('users', 'users.id', '=', 'submissions.student_id')
-            ->leftJoin('submission_grades', 'submission_grades.submission_id', '=', 'submissions.id')
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'student' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $q = trim($filters['q'] ?? '');
+        $studentId = isset($filters['student']) ? (int) $filters['student'] : null;
+        $students = DB::table('submissions')->join('users', 'users.id', '=', 'submissions.student_id')
             ->where('submissions.exercise_id', $exercise->id)
-            ->select(
-                'submissions.id',
-                'users.name',
-                'users.email',
-                'users.ilia_email',
-                'submission_grades.score as grade_score',
-                'submission_grades.decision as grade_decision',
-            )
-            ->selectSub(
-                DB::table('submission_ai_assessments')->select('band')->whereColumn('submission_id', 'submissions.id')->orderByDesc('id')->limit(1),
-                'ai_band',
-            )
-            ->orderByDesc('submissions.id')
-            ->paginate(20)
-            ->withQueryString();
-
-        return view('instructor-exercise', compact('exercise', 'submissions'));
+            ->when($q !== '', fn ($query) => $query->where(function ($search) use ($q) {
+                $search->where('users.name', 'like', '%'.$q.'%')
+                    ->orWhere('users.ilia_email', 'like', '%'.$q.'%')
+                    ->orWhere('users.email', 'like', '%'.$q.'%');
+            }))
+            ->select('users.id', 'users.name', 'users.email', 'users.ilia_email')
+            ->selectRaw('COUNT(submissions.id) AS attempts_count, MAX(submissions.submitted_at) AS last_submitted_at')
+            ->groupBy('users.id', 'users.name', 'users.email', 'users.ilia_email')
+            ->orderBy('users.name')->orderBy('users.id')->paginate(12, ['*'], 'students_page')->withQueryString();
+        $selectedStudent = null;
+        $submissions = collect();
+        if ($studentId !== null) {
+            $selectedStudent = DB::table('users')->where('id', $studentId)
+                ->whereExists(fn ($query) => $query->selectRaw('1')->from('submissions')
+                    ->whereColumn('submissions.student_id', 'users.id')->where('exercise_id', $exercise->id))->first();
+            abort_unless($selectedStudent, 404);
+            $submissions = DB::table('submissions')
+                ->join('users', 'users.id', '=', 'submissions.student_id')
+                ->leftJoin('submission_grades', 'submission_grades.submission_id', '=', 'submissions.id')
+                ->where('submissions.exercise_id', $exercise->id)->where('submissions.student_id', $studentId)
+                ->select('submissions.id', 'submissions.attempt_number', 'submissions.submitted_at',
+                    'users.name', 'users.email', 'users.ilia_email',
+                    'submission_grades.score as grade_score', 'submission_grades.decision as grade_decision')
+                ->selectSub(DB::table('submission_ai_assessments')->select('band')
+                    ->whereColumn('submission_id', 'submissions.id')->orderByDesc('id')->limit(1), 'ai_band')
+                ->orderBy('submissions.id')->paginate(10, ['*'], 'attempts_page')->withQueryString();
+        }
+        return view('instructor-exercise', compact('exercise', 'submissions', 'students', 'selectedStudent', 'q'));
     }
 
     public function exercise(Request $request, int $id)
@@ -233,24 +220,14 @@ class CodePracticeController extends Controller
         $all = $this->referenciaSinFiltros($request, $this->tareasVisibles($request));
         $course = app(CursosEjercicios::class)->agrupar($all)->firstWhere('key', app(CursosEjercicios::class)->clave($exercise));
 
-        $latestSubmission = DB::table('submissions')
-            ->where('exercise_id', $exercise->id)
-            ->where('student_id', $request->user()->id)
-            ->orderByDesc('id')
-            ->first();
-        $grade = $latestSubmission
-            ? DB::table('submission_grades')->where('submission_id', $latestSubmission->id)->first()
-            : null;
-        $attemptsUsed = (int) DB::table('submissions')
-            ->where('exercise_id', $exercise->id)
-            ->where('student_id', $request->user()->id)
-            ->count();
-        $attemptsLeft = max(0, 3 - $attemptsUsed);
-        $canResubmit = $attemptsLeft > 0 && (
-            $latestSubmission === null
-            || ($grade && $grade->decision === 'revise')
-        );
-        $awaitingReview = $latestSubmission && $grade === null;
+        $state = app(\App\Services\IntentosTarea::class)->estado($exercise, (int) $request->user()->id);
+        $attempts = DB::table('submissions')
+            ->leftJoin('submission_grades', 'submission_grades.submission_id', '=', 'submissions.id')
+            ->where('submissions.exercise_id', $exercise->id)->where('student_id', $request->user()->id)
+            ->select('submissions.id', 'submissions.attempt_number', 'submissions.submitted_at',
+                'submission_grades.score as grade_score', 'submission_grades.decision as grade_decision')
+            ->orderBy('submissions.id')->paginate(10)->withQueryString();
+        $startAttempt = $request->boolean('nuevo') && $state['can_submit'];
 
         DB::table('practice_notifications')
             ->where('user_id', $request->user()->id)
@@ -260,15 +237,55 @@ class CodePracticeController extends Controller
 
         return view('student', [
             'exercise' => $exercise,
+            'hasPublicTests' => DB::table('exercise_tests')->where('exercise_id', $exercise->id)->where('visibility', 'public')->exists(),
             'course' => $course,
-            'grade' => $grade,
-            'gradedSubmissionId' => $latestSubmission?->id,
-            'lastCode' => $latestSubmission?->code,
-            'attemptsUsed' => $attemptsUsed,
-            'attemptsLeft' => $attemptsLeft,
-            'canResubmit' => $canResubmit,
-            'awaitingReview' => $awaitingReview,
+            'grade' => $state['grade'],
+            'gradedSubmissionId' => $state['latest']?->id,
+            'lastCode' => $state['latest']?->code,
+            'attemptsUsed' => $state['used'], 'attemptsLeft' => $state['left'],
+            'maxAttempts' => $state['max'], 'canResubmit' => $state['can_submit'],
+            'awaitingReview' => $state['awaiting'],
+            'attempts' => $attempts, 'startAttempt' => $startAttempt,
         ]);
+    }
+
+    public function studentAttempt(Request $request, int $id, int $submissionId)
+    {
+        abort_unless($request->user()->role === 'student', 403);
+        $exercise = AmbitoEjercicios::query($request->user())->where('exercises.id', $id)->first();
+        abort_unless($exercise, 404);
+        $submission = DB::table('submissions')->where('id', $submissionId)
+            ->where('exercise_id', $id)->where('student_id', $request->user()->id)->first();
+        abort_unless($submission, 404);
+        $attemptNumber = $submission->attempt_number ?? DB::table('submissions')->where('exercise_id', $id)
+            ->where('student_id', $request->user()->id)->where('id', '<=', $submissionId)->count();
+        $history = json_decode($submission->history, true, flags: JSON_THROW_ON_ERROR);
+        $grade = DB::table('submission_grades')->where('submission_id', $submissionId)->first();
+        return view('student-attempt', compact('exercise', 'submission', 'attemptNumber', 'history', 'grade'));
+    }
+
+    public function updateAttemptLimit(Request $request, int $id)
+    {
+        abort_unless($request->user()->role === 'instructor', 403);
+        $data = $request->validate(['max_attempts' => ['required', 'integer', 'between:1,5']]);
+        DB::transaction(function () use ($request, $id, $data) {
+            if (DB::connection()->getDriverName() === 'sqlite') {
+                DB::table('exercises')->where('id', $id)->where('instructor_id', $request->user()->id)
+                    ->update(['max_attempts' => DB::raw('max_attempts')]);
+            }
+            $exercise = DB::table('exercises')->where('id', $id)->where('instructor_id', $request->user()->id)
+                ->lockForUpdate()->first();
+            abort_unless($exercise, 404);
+            $most = DB::table('submissions')->where('exercise_id', $id)->selectRaw('COUNT(*) AS total')
+                ->groupBy('student_id')->orderByDesc('total')->first();
+            if ((int) ($most->total ?? 0) > (int) $data['max_attempts']) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'max_attempts' => 'El limite no puede ser menor que los intentos ya realizados.',
+                ]);
+            }
+            DB::table('exercises')->where('id', $id)->update(['max_attempts' => (int) $data['max_attempts']]);
+        });
+        return back()->with('success', 'Límite de intentos actualizado.');
     }
 
     public function createExercise(Request $request)
@@ -278,6 +295,7 @@ class CodePracticeController extends Controller
             'title' => ['required', 'string', 'max:150'],
             'instructions' => ['required', 'string', 'max:4000'],
             'language' => ['required', 'in:python,javascript,php'],
+            'max_attempts' => ['sometimes', 'required', 'integer', 'between:1,5'],
             'starter_code' => ['nullable', 'string', 'max:10000'],
             'public_tests' => ['nullable', 'string', 'max:8000'],
             'hidden_tests' => ['nullable', 'string', 'max:8000'],
@@ -299,16 +317,9 @@ class CodePracticeController extends Controller
         unset($data['agenda_form']);
         $publicTests = $this->parseTests($data['public_tests'] ?? '', 'public');
         $hiddenTests = $this->parseTests($data['hidden_tests'] ?? '', 'hidden');
-        // El formulario de creación siempre envía estos campos; las APIs de prueba a veces no.
-        if ($request->exists('public_tests') || $request->exists('hidden_tests')) {
-            if ($publicTests === [] && $hiddenTests === []) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
-                    'public_tests' => 'Agrega al menos un caso de prueba (público u oculto) con el formato entrada => salida.',
-                ]);
-            }
-        }
         unset($data['public_tests'], $data['hidden_tests']);
         $data['ai_policy'] = $data['ai_policy'] ?? 'declare_ok';
+        $data['max_attempts'] = (int) ($data['max_attempts'] ?? 3);
         $data['time_limit_ms'] = 3000;
         $data['memory_mb'] = 64;
         $data['course_title'] = $course['title'] ?? null;
@@ -345,8 +356,17 @@ class CodePracticeController extends Controller
         $exercise = DB::table('exercises')->find($submission->exerciseId);
         $pipeline = app(SubmissionPipeline::class);
         $id = DB::transaction(function () use ($request, $submission, $time) {
+            // SQLite necesita una escritura inicial para serializar tambien dos POST simultaneos.
+            if (DB::connection()->getDriverName() === 'sqlite') {
+                DB::table('exercises')->where('id', $submission->exerciseId)
+                    ->update(['max_attempts' => DB::raw('max_attempts')]);
+            }
+            $locked = DB::table('exercises')->where('id', $submission->exerciseId)->lockForUpdate()->first();
+            abort_unless($locked, 404);
+            $state = app(\App\Services\IntentosTarea::class)->comprobar($locked, (int) $request->user()->id);
             $id = DB::table('submissions')->insertGetId([
                 'exercise_id' => $submission->exerciseId, 'student_id' => $request->user()->id,
+                'attempt_number' => $state['used'] + 1,
                 'code' => $submission->code,
                 'history' => json_encode($submission->history, JSON_THROW_ON_ERROR),
                 'ai_usage' => $submission->aiUsage, 'submitted_at' => $time,
@@ -386,7 +406,8 @@ class CodePracticeController extends Controller
             'run_summary' => $run,
             'ai_risk' => $pipeline->publicRisk($assessment),
             'attempts_used' => $attemptsUsed,
-            'attempts_left' => max(0, 3 - $attemptsUsed),
+            'attempts_left' => max(0, app(\App\Services\IntentosTarea::class)->limite($exercise) - $attemptsUsed),
+            'max_attempts' => app(\App\Services\IntentosTarea::class)->limite($exercise),
         ]], 201);
     }
 

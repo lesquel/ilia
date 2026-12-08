@@ -132,7 +132,7 @@ class GradeSubmissionTest extends TestCase
             ->assertSee('A corregir: 1');
 
         $this->actingAs($student)
-            ->get(route('module.exercise', $exerciseId))
+            ->get(route('module.exercise', ['id'=>$exerciseId,'nuevo'=>1]))
             ->assertOk()
             ->assertSee('Debes corregir')
             ->assertSee('Volver a entregar')
