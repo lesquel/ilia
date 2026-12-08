@@ -1215,27 +1215,40 @@ TEACHER_COURSES: list[dict[str, Any]] = [
     NOTEBOOK_CAPSULAS_COURSE,
     FORMS_CAPSULAS_COURSE,
     CANVA_CAPSULAS_COURSE,
+    {
+        # ID estable: el módulo Laravel enlaza ejercicios con este UUID.
+        "id": "58a39533-f607-4a36-8f5f-9b089169d3c7",
+        "slug": "python-para-docentes-demo",
+        "title": "Python para practicar en clase",
+        "summary": (
+            "Curso corto de Python para probar entregas de código y señales de uso de IA en el módulo."
+        ),
+        "description": (
+            "Práctica de funciones básicas en Python: suma, máximo y promedio. "
+            "Las entregas se hacen en ILIA · Código (laboratorio de Victor) con la misma sesión."
+        ),
+        "level": "beginner",
+        "modules": [
+            (
+                "Funciones básicas",
+                [
+                    (
+                        "Tu primera función en Python",
+                        "text",
+                        _minutes(5),
+                        "Vas a escribir funciones cortas en Python y entregarlas en el módulo de código. "
+                        "Empieza por leer el enunciado, prueba con los casos públicos y luego entrega. "
+                        "Si el instructor pide corrección, puedes editar el código o subir otro archivo "
+                        "(hasta 3 intentos).",
+                    ),
+                ],
+            ),
+        ],
+    },
 ]
 
 
 TEACHER_ACTIVITIES: list[dict[str, Any]] = [
-    {
-        # En el cliente esta fila abre /codigo (SSO al laboratorio de Victor).
-        "course_slug": "python-para-docentes-demo",
-        "module_position": 1,
-        "title": "Laboratorio de código",
-        "statement": (
-            "Este taller abre el módulo ILIA · Código (laboratorio de Victor) con tu misma sesión. "
-            "Resuelve allí los ejercicios del curso Python. Cuando tengas una solución que corra, "
-            "puedes pegarla en un intento breve para registrar la práctica: basta con una línea de código real."
-        ),
-        "checks": {
-            "requires_role": False,
-            "requires_format": False,
-            "required_terms": [["def ", "print(", "import ", "return ", "=", "for ", "while "]],
-            "min_length": 4,
-        },
-    },
     {
         "course_slug": "introduccion-ia-docentes",
         "title": "Examen final: el pedido de tu próxima clase",
@@ -1325,4 +1338,21 @@ TEACHER_ACTIVITIES: list[dict[str, Any]] = [
     *NOTEBOOK_CAPSULAS_ACTIVITIES,
     *FORMS_CAPSULAS_ACTIVITIES,
     *CANVA_CAPSULAS_ACTIVITIES,
+    {
+        # En el cliente esta fila abre /codigo (SSO al laboratorio de Victor).
+        "course_slug": "python-para-docentes-demo",
+        "module_position": 1,
+        "title": "Laboratorio de código",
+        "statement": (
+            "Este taller abre el módulo ILIA · Código (laboratorio de Victor) con tu misma sesión. "
+            "Resuelve allí los ejercicios del curso Python. Cuando tengas una solución que corra, "
+            "puedes pegarla en un intento breve para registrar la práctica: basta con una línea de código real."
+        ),
+        "checks": {
+            "requires_role": False,
+            "requires_format": False,
+            "required_terms": [["def ", "print(", "import ", "return ", "=", "for ", "while "]],
+            "min_length": 4,
+        },
+    },
 ]

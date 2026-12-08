@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 import secrets
 from datetime import UTC, datetime, timedelta
-from uuid import NAMESPACE_URL, uuid4, uuid5
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,6 +43,7 @@ CANONICAL_SLUGS = (
     "notebooklm-paso-a-paso",
     "prueba-corta-en-forms",
     "lamina-en-canva",
+    "python-para-docentes-demo",
 )
 
 CATALOG_COURSES = TEACHER_COURSES
@@ -260,8 +261,10 @@ async def publish_catalog(database: Database, instructor: AuthUser) -> int:
                 _sync_modules(existing_course, course_data["modules"])
                 continue
 
+            raw_id = course_data.get("id")
             course = CourseModel(
-                id=uuid4(),
+                id=UUID(str(raw_id)) if raw_id else uuid4(),
+
                 slug=str(course_data["slug"]),
                 title=str(course_data["title"]),
                 summary=str(course_data["summary"]),
