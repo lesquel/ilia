@@ -10,6 +10,7 @@ from uuid import UUID
 
 import structlog
 
+from app.core.metrics import record_evaluation_completed
 from app.features.auth.domain.ports import Clock
 from app.features.evaluation.domain.checks import (
     DETERMINISTIC_KEY,
@@ -279,13 +280,17 @@ class RunEvaluation:
         # the submission is no longer in flight and its usage row does not exist
         # yet — and in that window the quota counts it neither as committed nor
         # as spent, so a second submission slips through a limit of one.
+        input_tokens = output.input_tokens + verdict.input_tokens
+        output_tokens = output.output_tokens + verdict.output_tokens
         await self._usage.record(
             user_id=submission.user_id,
             submission_id=submission.id,
             model=verdict.model,
-            input_tokens=output.input_tokens + verdict.input_tokens,
-            output_tokens=output.output_tokens + verdict.output_tokens,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
         )
+
+        record_evaluation_completed(input_tokens=input_tokens, output_tokens=output_tokens)
 
         submission.status = SubmissionStatus.SCORED
         await self._submissions.update(submission)

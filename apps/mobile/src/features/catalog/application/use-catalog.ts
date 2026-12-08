@@ -21,8 +21,13 @@ export function useCourses(
 ) {
   const query = useInfiniteQuery<CoursePage>({
     queryKey: catalogKeys.list(filters),
+    // 6 por página: con ~10 cursos el catálogo muestra "Cargar más" de verdad.
     queryFn: ({ pageParam }) =>
-      repository.browse({ ...filters, cursor: pageParam as string | undefined }),
+      repository.browse({
+        ...filters,
+        cursor: pageParam as string | undefined,
+        limit: 6,
+      }),
     initialPageParam: undefined,
     // Returning undefined is what tells TanStack Query there is no next page,
     // which is exactly what a null cursor means.

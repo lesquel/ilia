@@ -18,6 +18,8 @@ import { MascotGuide } from '@/core/ui/mascot-guide';
 import { ErrorState } from '@/core/ui/state-view';
 import { Card, OutlineLink, PrimaryButton, SubCard } from '@/core/ui/surface';
 import { useEntitlements } from '@/features/billing';
+import { isPythonCodeCourse } from '@/features/catalog/domain/course-category';
+import { CodeModuleHandoffScreen } from '@/features/auth/presentation/code-module-handoff-screen';
 import { useDraft } from '@/features/lab/application/use-draft';
 import { useActivity, useSubmitPrompt } from '@/features/lab/application/use-lab';
 import { MAX_PROMPT_CHARS, canSubmit } from '@/features/lab/domain/entities';
@@ -77,6 +79,11 @@ export function LabScreen() {
         <ErrorState error={error} onRetry={() => void refetch()} />
       </View>
     );
+  }
+
+  // La práctica de Python no es el lab de prompts: abre el módulo de Victor.
+  if (isPythonCodeCourse({ slug: activity.courseSlug })) {
+    return <CodeModuleHandoffScreen />;
   }
 
   const quotaLeft = entitlements?.evaluationsRemaining ?? null;

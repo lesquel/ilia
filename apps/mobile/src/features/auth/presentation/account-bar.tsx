@@ -46,6 +46,7 @@ import {
 } from '@/features/auth/domain/app-location';
 import type { User } from '@/features/auth/domain/entities';
 import { useCourse } from '@/features/catalog';
+import { NotificationsBell } from '@/features/notifications/presentation/notifications-bell';
 
 const SECTION_ICONS: Partial<Record<AppSectionId, LucideIcon>> = {
   home: House,
@@ -107,6 +108,7 @@ export function AccountBar() {
         <View style={styles.nav} accessibilityLabel="Secciones de ILIA">
           {links}
         </View>
+        <NotificationsBell />
         <CodeModuleButton />
         <SessionMenu key={pathname} user={user} />
       </View>
@@ -119,6 +121,7 @@ export function AccountBar() {
     <View style={[styles.bar, styles.barCompact, barColors]}>
       <View style={styles.compactTop}>
         {place}
+        <NotificationsBell />
         <CodeModuleButton />
         <SessionMenu key={pathname} user={user} compact />
       </View>

@@ -27,6 +27,28 @@ npm run produce --prefix media/video-tools
 
 El comando sintetiza la narración con la voz neural ecuatoriana `es-EC-AndreaNeural`, alinea subtítulos frase a frase y renderiza un MP4 H.264 de 1280 × 720 con subtítulos seleccionables, no pegados a la imagen. En Expo nativo se activan desde los controles del video; en web se sincronizan como una capa accesible. La voz requiere conexión a internet. El video, la narración MP3, los subtítulos VTT y la portada se guardan en `media/cursos/introduccion-ia-docentes/`.
 
+### Voz personalizada (ElevenLabs)
+
+Para una narración con tu propia voz (o una clonada):
+
+```powershell
+# 1) API key en .env o en la sesión
+$env:ELEVENLABS_API_KEY = "tu_clave"
+
+# 2) Clonar desde un WAV de referencia (10–30 s limpios, sin música)
+python media/video-tools/eleven_voice.py --clone ruta\tu-voz.wav "Narradora ILIA"
+# → imprime ELEVENLABS_VOICE_ID=...
+
+$env:ELEVENLABS_VOICE_ID = "el_id_impreso"
+$env:ILIA_COURSE_DIR = "media/cursos/introduccion-ia-docentes"
+
+# 3) Generar narración del módulo
+python media/video-tools/eleven_voice.py modulo-2-pedido-claro
+# o: npm run voice:eleven --prefix media/video-tools -- modulo-2-pedido-claro
+```
+
+Lista las voces de tu cuenta con `python media/video-tools/eleven_voice.py --list-voices`.
+
 ## Videos de los módulos del curso
 
 Los guiones y escenas están en `media/cursos/introduccion-ia-docentes/videos-modulos.json`. Para volver a generar un video:

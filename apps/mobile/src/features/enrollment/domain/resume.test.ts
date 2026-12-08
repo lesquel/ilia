@@ -96,4 +96,15 @@ describe('resumeTargetForCourse', () => {
     expect(target.contextLine).toContain('Práctica');
     expect(target.contextLine).toContain('Marc Oliver');
   });
+
+  it('points at the code-module handoff for the Python course practice', () => {
+    const target = resumeTargetForCourse(
+      'python-para-docentes-demo',
+      'Victor',
+      modules,
+      progress,
+      '58a39533-f607-4a36-8f5f-9b089169d3c7',
+    );
+    expect(target.href).toBe('/codigo');
+  });
 });

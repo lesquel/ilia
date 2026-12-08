@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/core/theme';
 import { EmptyState, ErrorState } from '@/core/ui/state-view';
-import { useUsage } from '@/features/admin/application/use-admin';
+import { useLlmSpendAlert, useUsage } from '@/features/admin/application/use-admin';
 import { formatTokens, type UsageByUser } from '@/features/admin/domain/entities';
 import { UsagePanelSkeleton } from '@/features/admin/presentation/admin-panels-skeleton';
 import {
@@ -17,10 +17,27 @@ import {
 export function UsagePanel() {
   const theme = useTheme();
   const { report, isLoading, error, refetch } = useUsage(30);
+  const { alert } = useLlmSpendAlert(30);
   const muted = theme.colors.neutral[800];
 
   return (
     <View style={styles.panel}>
+      {alert?.triggered ? (
+        <View
+          accessibilityRole="alert"
+          style={[
+            styles.spendAlert,
+            {
+              backgroundColor: theme.colors.warningSoft,
+              borderRadius: theme.radius.md,
+            },
+          ]}
+        >
+          <Text style={[styles.spendAlertText, { color: theme.colors.warning }]}>
+            {alert.message}
+          </Text>
+        </View>
+      ) : null}
       <Card title="Consumo de LLM · últimos 30 días">
         {isLoading ? <UsagePanelSkeleton /> : null}
         {error ? <ErrorState error={error} onRetry={() => void refetch()} /> : null}
@@ -123,6 +140,8 @@ function UsageRow({ row }: { row: UsageByUser }) {
 
 const styles = StyleSheet.create({
   panel: { gap: 20.4 },
+  spendAlert: { padding: 12 },
+  spendAlertText: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   totals: { gap: 6.8 },
   big: { fontSize: 34, lineHeight: 40, letterSpacing: -0.8 },
   alert: { padding: 12, marginTop: 3.4 },

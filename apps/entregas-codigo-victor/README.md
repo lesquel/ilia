@@ -198,3 +198,22 @@ El contrato establece que `history` contiene los pasos en el orden en que ocurri
 ![Registro de una entrega de código en ILIA](evidencias/ILIA_Diagrama_Intercambio.png)
 
 *Figura. El editor envía la entrega en JSON y Laravel devuelve `201` si la guarda o `422` si falla la validación.*
+
+## Compilador y señales de uso de IA
+
+El lenguaje lo fija cada tarea (`python`, `javascript` o `php`). El estudiante ejecuta los casos públicos con **Ejecutar tests públicos**; al entregar se corren también los ocultos. El resultado no dice “es IA” como sentencia: guarda una banda `low` / `medium` / `high` y los motivos.
+
+Además del historial, pegados y marcas, compara la entrega contra un **corpus local** en `resources/ai_risk/corpus.json` (ejemplos típicos de IA y de aula; **Python primero**, también JS/PHP). Si se parece más a los de IA, aparece la señal `corpus_ai_match`. Para “alimentarlo”, agregá entradas `{id, language, label: ai|human, code}` en ese JSON y reiniciá PHP / limpiá config.
+
+Demo lista: curso ILIA `python-para-docentes-demo` + tareas seed `PythonDemoSeeder` (suma / máximo / promedio) en el módulo `:8010`.
+
+No se bloquean las capturas de pantalla. El enunciado lleva el nombre de quien lo ve y se difumina si la pestaña pasa a segundo plano. Los casos ocultos y el detalle de las marcas no se envían al estudiante.
+
+El servicio `apps/code-runner` (imagen Docker sin red) habla `POST /v1/execute`. Sin `CODE_RUNNER_URL`, el módulo usa el runtime local. Variables: `CODE_RUNNER_URL`, `CODE_RUNNER_DAILY_RUNS` (40), `WATERMARK_EXTERNAL_URL` (opcional).
+
+```powershell
+docker compose -f compose.runner.yml up -d --build
+php artisan ai-risk:calibrate
+```
+
+`ai-risk:calibrate` escribe una propuesta de pesos en `storage/app` y no la aplica sola. El instructor marca **Coincide** o **No coincide** en la revisión.

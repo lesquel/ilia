@@ -1,0 +1,174 @@
+{
+  "version": 2,
+  "description": "Corpus local Python-first (más JS/PHP) para comparar entregas contra estilos típicos de IA y de aula.",
+  "entries": [
+    {
+      "id": "py-ai-sum-docstring",
+      "language": "python",
+      "label": "ai",
+      "tags": ["docstring", "suma"],
+      "code": "def calculate_total_sum(numbers):\n    \"\"\"This function calculates the sum of all numbers in the list.\n\n    Args:\n        numbers (list): A list of numbers.\n\n    Returns:\n        int: The total sum.\n    \"\"\"\n    total = 0\n    for number in numbers:\n        total += number\n    return total\n"
+    },
+    {
+      "id": "py-ai-sum-typehints",
+      "language": "python",
+      "label": "ai",
+      "tags": ["typehints", "suma"],
+      "code": "from typing import List\n\ndef calculate_sum(values: List[int]) -> int:\n    \"\"\"Return the sum of the provided integer values.\"\"\"\n    result: int = 0\n    for value in values:\n        result += value\n    return result\n\nif __name__ == \"__main__\":\n    sample_input = [1, 2, 3]\n    print(calculate_sum(sample_input))\n"
+    },
+    {
+      "id": "py-ai-sum-builtin",
+      "language": "python",
+      "label": "ai",
+      "tags": ["builtin", "suma"],
+      "code": "def compute_sum(numbers: list[int | float]) -> int | float:\n    \"\"\"Return the aggregate sum using the built-in sum function.\"\"\"\n    if not numbers:\n        return 0\n    return sum(numbers)\n"
+    },
+    {
+      "id": "py-ai-max-polished",
+      "language": "python",
+      "label": "ai",
+      "tags": ["maximo"],
+      "code": "def find_maximum_value(numbers: list[int]) -> int:\n    \"\"\"This function finds the maximum value in the provided list.\n\n    Args:\n        numbers (list[int]): Non-empty list of integers.\n\n    Returns:\n        int: The largest number.\n    \"\"\"\n    if not numbers:\n        raise ValueError(\"numbers must not be empty\")\n    maximum_value = numbers[0]\n    for number in numbers[1:]:\n        if number > maximum_value:\n            maximum_value = number\n    return maximum_value\n"
+    },
+    {
+      "id": "py-ai-average",
+      "language": "python",
+      "label": "ai",
+      "tags": ["promedio"],
+      "code": "def calculate_average(values: list[float]) -> float:\n    \"\"\"Calculate the arithmetic mean of the given values.\"\"\"\n    if len(values) == 0:\n        return 0.0\n    total = 0.0\n    for value in values:\n        total += value\n    return total / len(values)\n"
+    },
+    {
+      "id": "py-ai-even-count",
+      "language": "python",
+      "label": "ai",
+      "tags": ["pares"],
+      "code": "def count_even_numbers(numbers: list[int]) -> int:\n    \"\"\"Return how many even numbers are present in the list.\"\"\"\n    even_count = 0\n    for number in numbers:\n        if number % 2 == 0:\n            even_count += 1\n    return even_count\n"
+    },
+    {
+      "id": "py-ai-reverse-string",
+      "language": "python",
+      "label": "ai",
+      "tags": ["cadena"],
+      "code": "def reverse_string(text: str) -> str:\n    \"\"\"This function returns the reversed version of the input string.\"\"\"\n    reversed_text = \"\"\n    for character in text:\n        reversed_text = character + reversed_text\n    return reversed_text\n"
+    },
+    {
+      "id": "py-ai-factorial-polished",
+      "language": "python",
+      "label": "ai",
+      "tags": ["factorial"],
+      "code": "def factorial(n: int) -> int:\n    \"\"\"Compute the factorial of a non-negative integer.\"\"\"\n    if n < 0:\n        raise ValueError(\"n must be non-negative\")\n    if n in (0, 1):\n        return 1\n    result = 1\n    for i in range(2, n + 1):\n        result *= i\n    return result\n"
+    },
+    {
+      "id": "py-ai-fizzbuzz-template",
+      "language": "python",
+      "label": "ai",
+      "tags": ["template"],
+      "code": "def fizz_buzz(n: int) -> list[str]:\n    \"\"\"Generate the FizzBuzz sequence up to n.\"\"\"\n    output: list[str] = []\n    for i in range(1, n + 1):\n        if i % 15 == 0:\n            output.append(\"FizzBuzz\")\n        elif i % 3 == 0:\n            output.append(\"Fizz\")\n        elif i % 5 == 0:\n            output.append(\"Buzz\")\n        else:\n            output.append(str(i))\n    return output\n"
+    },
+    {
+      "id": "py-ai-chat-artifact",
+      "language": "python",
+      "label": "ai",
+      "tags": ["chat-leak"],
+      "code": "# Sure! Here's a clean implementation:\ndef suma(numeros):\n    \"\"\"This function returns the sum of the list.\"\"\"\n    return sum(numeros)\n\n# Let me know if you need tests!\n"
+    },
+    {
+      "id": "py-ai-generic-names",
+      "language": "python",
+      "label": "ai",
+      "tags": ["names"],
+      "code": "def process_data(data_list):\n    \"\"\"Process the input data and return the aggregated result.\"\"\"\n    result_value = 0\n    for item in data_list:\n        result_value += item\n    return result_value\n"
+    },
+    {
+      "id": "py-ai-list-comp-mean",
+      "language": "python",
+      "label": "ai",
+      "tags": ["promedio", "comprehension"],
+      "code": "from typing import Sequence\n\ndef compute_mean(values: Sequence[float]) -> float:\n    \"\"\"Compute the mean using a Pythonic approach.\"\"\"\n    cleaned = [float(value) for value in values]\n    return sum(cleaned) / len(cleaned) if cleaned else 0.0\n"
+    },
+    {
+      "id": "py-human-sum-short",
+      "language": "python",
+      "label": "human",
+      "tags": ["aula", "suma"],
+      "code": "def suma(nums):\n    t=0\n    for n in nums:\n        t=t+n\n    return t\n"
+    },
+    {
+      "id": "py-human-sum-while",
+      "language": "python",
+      "label": "human",
+      "tags": ["aula", "suma"],
+      "code": "def suma(lista):\n    i = 0\n    total = 0\n    while i < len(lista):\n        total = total + lista[i]\n        i = i + 1\n    return total\n"
+    },
+    {
+      "id": "py-human-messy",
+      "language": "python",
+      "label": "human",
+      "tags": ["aula", "suma"],
+      "code": "def suma(a):\n  s=0\n  for x in a: # recorro\n    s+=x\n  return s\n\n# print(suma([1,2]))\n"
+    },
+    {
+      "id": "py-human-sum-empty",
+      "language": "python",
+      "label": "human",
+      "tags": ["aula", "suma"],
+      "code": "def suma(numeros):\n    if len(numeros) == 0:\n        return 0\n    total = 0\n    for n in numeros:\n        total = total + n\n    return total\n"
+    },
+    {
+      "id": "py-human-max",
+      "language": "python",
+      "label": "human",
+      "tags": ["aula", "maximo"],
+      "code": "def maximo(lista):\n    m = lista[0]\n    for x in lista:\n        if x > m:\n            m = x\n    return m\n"
+    },
+    {
+      "id": "py-human-promedio",
+      "language": "python",
+      "label": "human",
+      "tags": ["aula", "promedio"],
+      "code": "def promedio(nums):\n    if len(nums)==0:\n        return 0\n    s=0\n    for n in nums:\n        s=s+n\n    return s/len(nums)\n"
+    },
+    {
+      "id": "py-human-pares",
+      "language": "python",
+      "label": "human",
+      "tags": ["aula", "pares"],
+      "code": "def contar_pares(lista):\n    c=0\n    for n in lista:\n        if n%2==0:\n            c=c+1\n    return c\n"
+    },
+    {
+      "id": "py-human-reverso",
+      "language": "python",
+      "label": "human",
+      "tags": ["aula", "cadena"],
+      "code": "def al_reves(texto):\n    r=\"\"\n    for c in texto:\n        r=c+r\n    return r\n"
+    },
+    {
+      "id": "js-ai-sum",
+      "language": "javascript",
+      "label": "ai",
+      "tags": ["jsdoc"],
+      "code": "/**\n * Calculates the sum of all numbers in the array.\n * @param {number[]} numbers - The list of numbers.\n * @returns {number} The total sum.\n */\nfunction calculateTotalSum(numbers) {\n  let total = 0;\n  for (const number of numbers) {\n    total += number;\n  }\n  return total;\n}\n\nmodule.exports = { calculateTotalSum };\n"
+    },
+    {
+      "id": "js-human-sum",
+      "language": "javascript",
+      "label": "human",
+      "tags": ["classroom"],
+      "code": "function suma(arr){\n  var t=0\n  for(var i=0;i<arr.length;i++){\n    t=t+arr[i]\n  }\n  return t\n}\n"
+    },
+    {
+      "id": "php-ai-sum",
+      "language": "php",
+      "label": "ai",
+      "tags": ["docblock"],
+      "code": "<?php\n\n/**\n * Calculate the total sum of the provided numbers.\n *\n * @param array<int, int|float> $numbers\n * @return int|float\n */\nfunction calculateTotalSum(array $numbers)\n{\n    $total = 0;\n    foreach ($numbers as $number) {\n        $total += $number;\n    }\n\n    return $total;\n}\n"
+    },
+    {
+      "id": "php-human-sum",
+      "language": "php",
+      "label": "human",
+      "tags": ["classroom"],
+      "code": "<?php\nfunction suma($nums){\n  $t=0;\n  foreach($nums as $n){\n    $t=$t+$n;\n  }\n  return $t;\n}\n"
+    }
+  ]
+}

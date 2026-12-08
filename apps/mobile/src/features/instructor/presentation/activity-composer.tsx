@@ -56,11 +56,13 @@ function messageFor(error: unknown): string {
  * area builds the course around it. Until it existed, activities had to be
  * inserted into the database by hand.
  */
-export function ActivityComposer({ courseId, moduleId }: { courseId: string; moduleId: string }) {
+export function ActivityComposer({ courseId, moduleId, initiallyOpen = false, onClose }: {
+  courseId: string; moduleId: string; initiallyOpen?: boolean; onClose?: () => void;
+}) {
   const theme = useTheme();
   const add = useAddActivity(courseId);
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initiallyOpen);
   const [title, setTitle] = useState('');
   const [statement, setStatement] = useState('');
   const [maxAttempts, setMaxAttempts] = useState('3');
@@ -101,6 +103,7 @@ export function ActivityComposer({ courseId, moduleId }: { courseId: string; mod
           setTerms('');
           setDimensions(STARTING_DIMENSIONS);
           setOpen(false);
+          onClose?.();
         },
       },
     );
@@ -313,7 +316,7 @@ export function ActivityComposer({ courseId, moduleId }: { courseId: string; mod
       ) : null}
 
       <View style={styles.actions}>
-        <Pressable accessibilityRole="button" onPress={() => setOpen(false)}>
+        <Pressable accessibilityRole="button" onPress={() => { setOpen(false); onClose?.(); }}>
           <Text style={[styles.cancel, { color: theme.colors.neutral[600] }]}>Cancelar</Text>
         </Pressable>
         <Pressable

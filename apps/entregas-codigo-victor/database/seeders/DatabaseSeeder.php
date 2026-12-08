@@ -25,7 +25,7 @@ class DatabaseSeeder extends Seeder
         DB::transaction(function () use ($passwords) {
             foreach ($passwords as $role => $password) {
                 $user = User::firstOrNew(['email' => $role.'@practica.test']);
-                $user->name = $role === 'student' ? 'Estudiante de práctica' : 'Instructor de práctica';
+                $user->name = $role === 'student' ? 'María Solano' : 'Instructor de práctica';
                 $user->password = $password;
                 $user->role = $role;
                 $user->save();
@@ -41,5 +41,10 @@ class DatabaseSeeder extends Seeder
                 ],
             );
         });
+
+        // Solo en demo local; los tests de entrega asumen un único curso "sin-curso".
+        if (! app()->runningUnitTests()) {
+            $this->call(PythonDemoSeeder::class);
+        }
     }
 }

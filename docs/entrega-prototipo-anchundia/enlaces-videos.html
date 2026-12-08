@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Enlaces de videos — ILIA · ULEAM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #111318;
+      --muted: #4a5568;
+      --blue: #0e58d6;
+      --line: #d7dee8;
+      --soft: #e8f1ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: #fff;
+      font-family: Manrope, system-ui, sans-serif;
+      line-height: 1.45;
+      padding: 2.5rem clamp(1.25rem, 4vw, 3.5rem) 3rem;
+    }
+    h1 {
+      font-family: "Source Serif 4", Georgia, serif;
+      font-size: 1.9rem;
+      margin: 0 0 0.35rem;
+    }
+    .sub { color: var(--muted); margin-bottom: 1.75rem; }
+    .meta {
+      display: grid;
+      grid-template-columns: 11rem 1fr;
+      gap: 0.45rem 1rem;
+      margin-bottom: 1.75rem;
+      font-size: 0.98rem;
+    }
+    .meta b { color: var(--muted); font-weight: 700; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+      margin: 1rem 0 1.75rem;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 0.7rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--soft); color: var(--blue); }
+    .fill {
+      border-bottom: 1px dotted #99a;
+      color: #666;
+      font-style: italic;
+    }
+    ul { padding-left: 1.2rem; }
+    li { margin: 0.35rem 0; }
+    .actions {
+      margin: 1.5rem 0 2rem;
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    button {
+      background: #1b70fe;
+      color: #fff;
+      border: 0;
+      border-radius: 0.65rem;
+      padding: 0.7rem 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .note {
+      background: #f6f8fb;
+      border: 1px solid var(--line);
+      border-radius: 0.75rem;
+      padding: 1rem 1.1rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    @media print {
+      .actions { display: none; }
+      body { padding: 1.2cm; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="actions">
+    <button type="button" onclick="window.print()">Exportar / imprimir PDF</button>
+  </div>
+
+  <h1>Entrega de videos — Prototipo ILIA</h1>
+  <p class="sub">PDF de enlaces para Moodle · Docente Ing. Carlos Anchundia</p>
+
+  <div class="meta">
+    <b>Universidad</b><span>ULEAM</span>
+    <b>Asignatura</b><span>Gestión de Proyectos de Software</span>
+    <b>Docente</b><span>Ing. Carlos Anchundia — carlos.anchundia@uleam.edu.ec</span>
+    <b>Tema</b><span>ILIA — formación y certificación en IA con evaluación por prompts</span>
+    <b>Cliente</b><span>Dirección de Educación Complementaria — Alcaldía de Manta</span>
+    <b>Integrantes</b><span>Carlos Chile (líder); Luis Figueroa; Bryan Menoscal; Miquel Muñiz</span>
+    <b>Nube</b><span class="fill">[OneDrive / Drive / otro + fecha de subida]</span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:3rem">#</th>
+        <th>Video</th>
+        <th>Responsable</th>
+        <th>Enlace</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>Presentación general del proyecto</td>
+        <td>Carlos Chile (líder)</td>
+        <td class="fill">pegar URL</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>Evidencia de presentación al cliente</td>
+        <td>Grupo</td>
+        <td class="fill">pegar URL</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>Recorrido UI — home, catálogo, lab, paneles</td>
+        <td>Luis Figueroa</td>
+        <td class="fill">pegar URL</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>Contenido — curso, video, pedido de aula</td>
+        <td>Miquel Muñiz</td>
+        <td class="fill">pegar URL</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>Estudio y certificado PDF</td>
+        <td>Carlos Chile</td>
+        <td class="fill">pegar URL</td>
+      </tr>
+      <tr>
+        <td>6</td>
+        <td>Evaluación LLM / EVALs / recovery</td>
+        <td>Bryan Menoscal</td>
+        <td class="fill">pegar URL</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 style="font-size:1.1rem; margin-bottom:0.5rem;">Checklist</h2>
+  <ul>
+    <li>Video 1 con integrantes, asignatura, docente, tema y cliente.</li>
+    <li>Video 2 con evidencia de presentación al cliente.</li>
+    <li>Videos 3–6: pantalla + voz + proyecto ejecutándose + experiencias.</li>
+    <li>Enlaces compartidos con carlos.anchundia@uleam.edu.ec.</li>
+    <li>Subida a Moodle ≤ viernes 4 dic 2026, 23h55 (máx. 11 dic 2026, 23h55).</li>
+  </ul>
+
+  <p class="note">Ante fallo de acceso, contactar al líder: <span class="fill">[correo de Carlos Chile]</span>.</p>
+</body>
+</html>

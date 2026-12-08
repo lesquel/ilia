@@ -26,6 +26,7 @@ from app.features.auth.application.use_cases import (
 from app.features.auth.domain.entities import Role, User
 from app.features.auth.domain.errors import InvalidTokenError
 from app.features.auth.domain.ports import (
+    Clock,
     PasswordHasher,
     PasswordResetTokenRepository,
     ResetAuditLog,
@@ -216,6 +217,13 @@ async def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_clock(request: Request) -> Clock:
+    return request.app.state.auth["clock"]  # type: ignore[no-any-return]
+
+
+ClockDep = Annotated[Clock, Depends(get_clock)]
 
 
 def require_role(minimum: Role):  # type: ignore[no-untyped-def]

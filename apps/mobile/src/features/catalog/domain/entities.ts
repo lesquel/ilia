@@ -56,8 +56,10 @@ export interface CatalogFilters {
 }
 
 /** What the catalog says when it has nothing to show, given what is being asked. */
-export function emptyCatalogMessage(filters: CatalogFilters): { title: string; hint: string } {
-  if (filters.level || filters.query?.trim()) {
+export function emptyCatalogMessage(
+  filters: CatalogFilters & { category?: string },
+): { title: string; hint: string } {
+  if (filters.level || filters.query?.trim() || filters.category) {
     return {
       title: 'No encontramos cursos',
       hint: 'Prueba con otra búsqueda o quita los filtros.',

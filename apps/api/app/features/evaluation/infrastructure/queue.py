@@ -57,6 +57,10 @@ class InProcessEvaluationQueue:
         if self._tasks:
             await asyncio.gather(*list(self._tasks), return_exceptions=True)
 
+    async def pending_count(self) -> int:
+        """Nothing waits in a broker; jobs start immediately as asyncio tasks."""
+        return 0
+
 
 # How long a submission must sit untouched before it is presumed abandoned.
 # Comfortably longer than a slow evaluation: claiming one that a sibling replica

@@ -1220,6 +1220,23 @@ TEACHER_COURSES: list[dict[str, Any]] = [
 
 TEACHER_ACTIVITIES: list[dict[str, Any]] = [
     {
+        # En el cliente esta fila abre /codigo (SSO al laboratorio de Victor).
+        "course_slug": "python-para-docentes-demo",
+        "module_position": 1,
+        "title": "Laboratorio de código",
+        "statement": (
+            "Este taller abre el módulo ILIA · Código (laboratorio de Victor) con tu misma sesión. "
+            "Resuelve allí los ejercicios del curso Python. Cuando tengas una solución que corra, "
+            "puedes pegarla en un intento breve para registrar la práctica: basta con una línea de código real."
+        ),
+        "checks": {
+            "requires_role": False,
+            "requires_format": False,
+            "required_terms": [["def ", "print(", "import ", "return ", "=", "for ", "while "]],
+            "min_length": 4,
+        },
+    },
+    {
         "course_slug": "introduccion-ia-docentes",
         "title": "Examen final: el pedido de tu próxima clase",
         "statement": (

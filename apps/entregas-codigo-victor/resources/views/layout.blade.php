@@ -12,8 +12,8 @@
     <header class="topbar">
         <div class="container masthead">
             <a class="brand" href="{{ route('module.dashboard') }}">
-                <img src="{{ asset('practica/ilia.png') }}" alt="ILIA">
-                <span>Ejercicios de código</span>
+                <img class="brand-mark" src="{{ asset('practica/ilia-monogram.png') }}" alt="ILIA">
+                <span>ILIA · Código</span>
             </a>
             <form action="{{ route('module.logout') }}" method="POST">
                 @csrf
@@ -24,11 +24,11 @@
     <main class="container">
         <div class="module-context"><p>
             @if (auth()->user()?->ilia_user_id)
-                Cuenta oficial de ILIA · {{ auth()->user()->name }}
+                {{ auth()->user()->name }} · sesión ILIA
             @else
-                Acceso de práctica
+                Acceso de práctica local
             @endif
-        </p><a href="{{ rtrim(config('practica.ilia_origin'), '/') }}">Volver a ILIA ↗</a></div>
+        </p><a href="{{ rtrim(config('practica.ilia_origin'), '/') }}">Volver a ILIA</a></div>
         @yield('content')
     </main>
 </body>

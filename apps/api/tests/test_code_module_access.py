@@ -202,3 +202,47 @@ def test_official_course_scope_for_delegated_identity(module_client: TestClient,
         expected |= {str(enrolled.id), str(other.id)}
     assert ids == expected
     assert module_client.get(BASE + "/courses").status_code == 401
+
+
+def test_module_can_push_system_notification(module_client: TestClient):
+    user = register(module_client)
+    denied = module_client.post(
+        BASE + "/notify",
+        json={"user_id": str(user.id), "title": "Debes corregir", "body": "Revisa la tarea"},
+    )
+    assert denied.status_code == 401
+
+    ok = module_client.post(
+        BASE + "/notify",
+        json={
+            "user_id": str(user.id),
+            "title": "Debes corregir tu entrega",
+            "body": "Corrige o sube de nuevo.",
+            "payload": {"source": "code_module", "kind": "grade_revise"},
+        },
+        headers={"X-Module-Key": KEY},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["ok"] is True
+
+    # El usuario ve el aviso en su campana.
+    module_client.post(
+        "/api/v1/auth/login",
+        json={"email": ACCOUNT["email"], "password": ACCOUNT["password"]},
+        headers={"X-Client-Platform": "native"},
+    )
+    listing = module_client.get(
+        "/api/v1/notifications",
+        headers={
+            "X-Client-Platform": "native",
+            "Authorization": "Bearer "
+            + module_client.post(
+                "/api/v1/auth/login",
+                json={"email": ACCOUNT["email"], "password": ACCOUNT["password"]},
+                headers={"X-Client-Platform": "native"},
+            ).json()["access_token"],
+        },
+    )
+    assert listing.status_code == 200
+    titles = [item["title"] for item in listing.json()["items"]]
+    assert "Debes corregir tu entrega" in titles

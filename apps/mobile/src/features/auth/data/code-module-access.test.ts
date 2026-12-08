@@ -56,4 +56,18 @@ describe('Official code module handoff', () => {
     }
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+  it('abre el formulario del curso después del intercambio sin poner tickets en la URL', async () => {
+    const courseId='11111111-1111-4111-8111-111111111111';
+    fetchMock.mockResolvedValueOnce({ok:true,json:async()=>({token:'csrf'})})
+      .mockResolvedValueOnce({ok:true});
+    await openOfficialCodeModule('http://localhost:8010',{courseId,createTask:true});
+    expect(assign).toHaveBeenCalledWith(`http://localhost:8010/instructor/tareas/nueva?curso=${courseId}`);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ticket:'short-lived-ticket'});
+  });
+  it('rechaza un curso inválido antes de emitir el ticket', async () => {
+    await expect(openOfficialCodeModule('http://localhost:8010',{courseId:'../otro',createTask:true}))
+      .rejects.toThrow('curso');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
 });

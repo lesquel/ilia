@@ -45,6 +45,36 @@ class IdentidadIlia
         return $data['courses'];
     }
 
+    /** Aviso en la campana de ILIA (best-effort; no tumba la calificación). */
+    public function notificar(string $iliaUserId, string $title, string $body, array $payload = []): bool
+    {
+        $secret = (string) config('ilia.shared_secret');
+        $url = rtrim((string) config('ilia.api_url'), '/');
+        $parts = parse_url($url);
+        if (strlen($secret) < 32 || ! $parts || ! isset($parts['host']) ||
+            (($parts['scheme'] ?? '') !== 'https' &&
+             !(($parts['scheme'] ?? '') === 'http' && in_array($parts['host'], ['localhost', '127.0.0.1'], true)))) {
+            return false;
+        }
+        try {
+            $response = Http::acceptJson()->asJson()->connectTimeout(2)->timeout(5)->withoutRedirecting()
+                ->withHeaders([
+                    'X-Module-Key' => $secret,
+                    'X-Request-Id' => (string) Str::uuid(),
+                ])
+                ->post($url.'/auth/code-module/notify', [
+                    'user_id' => $iliaUserId,
+                    'title' => mb_substr($title, 0, 160),
+                    'body' => mb_substr($body, 0, 500),
+                    'payload' => $payload,
+                ]);
+        } catch (ConnectionException) {
+            return false;
+        }
+
+        return $response->successful();
+    }
+
     public function sincronizar(array $identity): User
     {
         $id = strtolower($identity['id']);

@@ -26,6 +26,7 @@ class StoreCodeSubmission extends FormRequest
             'history.*.code' => ['present', 'nullable', 'string', 'max:10000'],
             'history.*.pasted_chars' => ['required', 'integer:strict', 'between:0,10000'],
             'ai_usage' => ['required', 'in:none,consultation,generation'],
+            'enunciado_copied' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -65,6 +66,15 @@ class StoreCodeSubmission extends FormRequest
             $language = DB::table('exercises')->where('id', $this->input('exercise_id'))->value('language');
             if ($language !== $this->input('language')) {
                 $validator->errors()->add('language', 'Usa el lenguaje de la tarea.');
+            }
+
+            $exercise = DB::table('exercises')->find((int) $this->input('exercise_id'));
+            try {
+                app(\App\Services\IntentosTarea::class)->comprobar($exercise, (int) $this->user()->id);
+            } catch (\Illuminate\Validation\ValidationException $error) {
+                foreach ($error->errors() as $field => $messages) {
+                    foreach ($messages as $message) $validator->errors()->add($field, $message);
+                }
             }
         }];
     }

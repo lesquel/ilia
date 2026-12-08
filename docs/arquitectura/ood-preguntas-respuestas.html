@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ILIA — Banco de preguntas OOD (cualquier parte)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+:root{
+  --bg:#f5f7f8; --surface:#ffffff; --fg:#17242b; --muted:#56666e; --line:#cfd8dc;
+  --accent:#0a6c86; --async:#b0620a; --ok:#2e7d4f; --soft:#e7eef1;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10181c; --surface:#16222a; --fg:#e3eaed; --muted:#9aaab2; --line:#2e3f48;
+  --accent:#4fb8d6; --async:#f0a347; --ok:#6cc596; --soft:#1c2c35; color-scheme:dark}}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--body)}
+main{max-width:920px;margin:0 auto;padding:36px 20px 64px;display:grid;gap:28px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:2rem}
+h2{font-size:1.4rem}
+.eyebrow{font:500 .72rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.meta{color:var(--muted);margin:0;max-width:70ch}
+header,section{display:grid;gap:12px}
+.qa{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:grid;gap:8px;break-inside:avoid}
+.qa .q{font-weight:600}
+.qa .a{color:var(--fg);margin:0}
+.qa .tip{font:500 .78rem var(--mono);color:var(--async)}
+.tag{display:inline-block;font:500 .68rem var(--mono);padding:1px 7px;border:1px solid var(--line);border-radius:99px;color:var(--muted);margin-right:6px}
+code{font-family:var(--mono);font-size:.86em}
+.toc{display:flex;flex-wrap:wrap;gap:8px}
+.toc a{font:500 .78rem var(--mono);color:var(--accent);text-decoration:none;border:1px solid var(--line);padding:4px 10px;border-radius:99px;background:var(--surface)}
+@media print{
+  @page{size:A4;margin:12mm}
+  main{padding:0}
+  .qa,h2{break-inside:avoid}
+  .toc a{color:inherit}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <span class="eyebrow">Lección OOD · Estudio</span>
+  <h1>Preguntas y respuestas — cualquier parte del proyecto</h1>
+  <p class="meta">Banco para defender ILIA: monorepo, OOD, frontend, API, Laravel, runner, BD e infra. Responde corto primero; si piden detalle, amplía con el tip.</p>
+  <nav class="toc" aria-label="Temas">
+    <a href="#general">General</a>
+    <a href="#ood">OOD</a>
+    <a href="#frontend">Frontend</a>
+    <a href="#api">API</a>
+    <a href="#laravel">Laravel</a>
+    <a href="#bd">Base de datos</a>
+    <a href="#infra">Infra</a>
+    <a href="#flujos">Flujos</a>
+    <a href="#trampas">Trampas</a>
+  </nav>
+</header>
+
+<section id="general">
+  <span class="eyebrow">1</span>
+  <h2>General / monorepo</h2>
+
+  <article class="qa">
+    <div class="q"><span class="tag">¿Qué es?</span> ¿Qué es ILIA en una frase?</div>
+    <p class="a">Plataforma para formar docentes: cursos, lecciones, laboratorio de prompts con IA, certificados, billing y un módulo satélite de práctica de código.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Apps</span> ¿Cuáles son las apps runtime y qué hace cada una?</div>
+    <p class="a"><strong>mobile</strong> (Expo, UI web/móvil) · <strong>api</strong> (FastAPI, núcleo) · <strong>entregas-codigo-victor</strong> (Laravel, práctica de código) · <strong>code-runner</strong> (sandbox HTTP sin BD).</p>
+    <p class="tip">Tip: “el frontend no tiene BD; Laravel no comparte el Postgres del API; el runner no persiste”.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Cliente</span> ¿Por qué un solo frontend para web y móvil?</div>
+    <p class="a">Expo Router / React Native Web: mismo código, mismo origen detrás de nginx (<code>edge</code>), cookies <code>httpOnly</code> sin CORS raro.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Límite</span> ¿El módulo de código es parte del API?</div>
+    <p class="a">No. Es un backend satélite con BD propia. Solo se enlaza por SSO (ticket corto firmado con secreto compartido).</p>
+  </article>
+</section>
+
+<section id="ood">
+  <span class="eyebrow">2</span>
+  <h2>OOD / arquitectura hexagonal</h2>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Patrón</span> ¿Qué patrón usan en el API?</div>
+    <p class="a">Hexagonal (ports &amp; adapters) organizado en <em>vertical slices</em> por feature: cada módulo tiene domain, application, infrastructure e interface.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Capas</span> ¿Qué va en cada capa?</div>
+    <p class="a"><strong>domain</strong>: entities, <code>Protocol</code> (ports), errores, reglas puras. <strong>application</strong>: use cases. <strong>infrastructure</strong>: ORM, repos SQL/memory, LLM, Redis, S3. <strong>interface</strong>: router FastAPI, schemas Pydantic, DI.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Dependency rule</span> ¿Quién puede depender de quién?</div>
+    <p class="a">Domain no conoce frameworks. Application solo habla con ports. Infrastructure implementa ports. Interface llama use cases. Features no importan containers ajenos.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Composition root</span> ¿Dónde se cablea todo?</div>
+    <p class="a">En <code>apps/api/app/main.py</code>: construye containers (<code>build_*_container</code>), los guarda en <code>app.state</code> e inyecta. Los use cases nunca leen globals.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Ports</span> ¿Qué es un port en este proyecto?</div>
+    <p class="a">Un <code>typing.Protocol</code> en <code>domain/ports.py</code>: contrato (ej. <code>UserRepository</code>, <code>PromptJudge</code>). La infra lo implementa; los tests pueden usar memory repos.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Ejemplo</span> ¿Por qué <code>PromptExecutor</code> y <code>PromptJudge</code> están separados?</div>
+    <p class="a">Ejecutar el prompt del estudiante y juzgarlo son responsabilidades distintas (TRD). Así se puede cambiar el proveedor LLM o testear scoring sin gastar tokens.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">SOLID</span> ¿Dónde se ve SRP / DIP?</div>
+    <p class="a"><strong>SRP</strong>: un feature = un bounded context; un use case orquesta un flujo. <strong>DIP</strong>: application depende de abstracciones (ports), no de SQLAlchemy. <strong>OCP</strong>: nuevo adapter LLM sin tocar use cases.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Acoplamiento</span> ¿Cómo se evita el acoplamiento entre features?</div>
+    <p class="a">No importan containers entre sí. Si evaluation necesita cuota de billing, el cableado ocurre en <code>main.py</code> (composition root), no con imports cruzados.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Frontend OOD</span> ¿El frontend también es hexagonal?</div>
+    <p class="a">Sí, espejo: <code>presentation</code> ≈ interface, <code>application</code> (hooks <code>use-*</code>) ≈ use cases, <code>data</code> (repositories HTTP) ≈ infrastructure, <code>domain</code> = entidades/reglas.</p>
+  </article>
+</section>
+
+<section id="frontend">
+  <span class="eyebrow">3</span>
+  <h2>Frontend (apps/mobile)</h2>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Stack</span> ¿Qué tecnología es el cliente?</div>
+    <p class="a">Expo + Expo Router (file-based en <code>src/app/</code>), TypeScript, features en <code>src/features/</code>.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">API</span> ¿Cómo llama al backend?</div>
+    <p class="a"><code>HttpClient</code> en <code>core/api/http-client.ts</code> → <code>EXPO_PUBLIC_API_URL</code> + prefijo <code>/api/v1</code>, con credentials/cookies.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Features</span> Nombra features del frontend y su par en el API.</div>
+    <p class="a">auth↔auth, catalog↔catalog, enrollment↔enrollments, lab↔evaluation (/lab), billing↔billing, certificates↔certificates, forum↔forum, instructor↔instructor, admin↔admin, notifications↔notifications. Extra UI: home, landing, legal, recipes.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Auth UI</span> ¿Cómo protegen rutas?</div>
+    <p class="a">Componentes como <code>require-auth</code> / <code>guest-only</code>; sesión vía cookie del API detrás del mismo origen.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Código</span> ¿Cómo entra el usuario al módulo de código?</div>
+    <p class="a">Botón/handoff pide ticket al API (<code>/auth/code-module</code>), luego abre Laravel (<code>POST /acceso/ilia</code>). No reutiliza el access token largo de la plataforma.</p>
+  </article>
+</section>
+
+<section id="api">
+  <span class="eyebrow">4</span>
+  <h2>Backend principal (apps/api)</h2>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Features</span> ¿Cuántas features tiene el API y cuáles?</div>
+    <p class="a">13: auth, catalog, enrollment, evaluation, certificates, forum, billing, admin, instructor, notifications, storage, health, ops.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">storage</span> ¿Por qué storage no tiene router?</div>
+    <p class="a">Es un puerto compartido (<code>ObjectStorage</code>). Lo consumen instructor (media) y auth (avatar). Firma URLs S3; no es un recurso HTTP propio.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">evaluation</span> ¿Qué pasa al enviar una entrega del lab?</div>
+    <p class="a">Se crea <code>submission</code> (pending) → se encola (Redis o in-process) → worker ejecuta prompt → judge puntúa por dimensión → <code>evaluation</code> + <code>evaluation_score</code> → puede registrar <code>llm_usage</code> / cuota.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Async</span> ¿Por qué la evaluación es asíncrona?</div>
+    <p class="a">El LLM tarda segundos. El usuario no bloquea la request HTTP; si el proceso muere, <code>recover_abandoned</code> reencola pending/running al arrancar.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">instructor</span> ¿Instructor tiene tablas propias?</div>
+    <p class="a">No. Reusa catalog/assessment vía ports (<code>CourseWriter</code>, <code>ReviewReader</code>, etc.). Es un rol de aplicación sobre los mismos agregados.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">billing</span> ¿Qué modela billing?</div>
+    <p class="a">Planes (free/pro), subscription activa (unique parcial), checkout simulado, invoice, webhook_event idempotente, y <code>llm_usage</code> para cuotas.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">UntrustedPrompt</span> ¿Para qué existe ese tipo?</div>
+    <p class="a">Evitar inyección: el texto del estudiante no se puede stringify por accidente dentro de instrucciones del sistema; el adapter debe pasar <code>.text</code> a un campo de datos.</p>
+  </article>
+</section>
+
+<section id="laravel">
+  <span class="eyebrow">5</span>
+  <h2>Laravel + code-runner</h2>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Por qué aparte</span> ¿Por qué no meter la práctica de código dentro del FastAPI?</div>
+    <p class="a">Bounded context distinto (sandbox, tests, riesgo IA, Blade/JS legacy). Separar reduce blast radius y permite BD/despliegue propios.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">SSO</span> ¿Cómo autentica Laravel a un usuario ILIA?</div>
+    <p class="a">Ticket efímero firmado con <code>ILIA_MODULE_SHARED_SECRET</code>. <code>IdentidadIlia</code> valida; crea/actualiza user local; sesión Laravel.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Runner</span> ¿Quién ejecuta el código del estudiante?</div>
+    <p class="a"><code>apps/code-runner</code> vía <code>HttpCodeRunner</code> (o Process local). Recibe language/code/tests/limits; devuelve passed/failed/timeout. Sin BD.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">IA riesgo</span> ¿Qué es el pipeline AiRisk?</div>
+    <p class="a">Servicios que puntúan sospecha de código generado por IA (watermarks, similitud estructural, corpus, rubric assistant) y permiten labels/overrides del instructor.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Tablas</span> Nombra tablas clave de Laravel.</div>
+    <p class="a">users, exercises, exercise_tests, submissions, submission_runs, submission_ai_assessments (+ labels/overrides/explanations), watermarks, views, code_reports, agenda…</p>
+  </article>
+</section>
+
+<section id="bd">
+  <span class="eyebrow">6</span>
+  <h2>Base de datos ILIA (Postgres)</h2>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Conteo</span> ¿Cuántas tablas y schemas?</div>
+    <p class="a">27 tablas en 7 schemas: identity, catalog, learning, assessment, billing, community, audit. Definido en <code>core/schemas.py</code>.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Ownership</span> ¿Por qué schemas y no un solo public?</div>
+    <p class="a">Ownership por bounded context: el schema alinea el dato con el feature. Facilita integridad y lectura OOD (“community no es assessment”).</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">FK compuesta</span> ¿Qué problema resuelven las FKs (id, course_id)?</div>
+    <p class="a">Que una lesson/activity/progress/forum no “cruce” de curso: el módulo hijo debe pertenecer al mismo course_id del padre.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Enums</span> ¿Usan ENUM de Postgres?</div>
+    <p class="a">No. <code>StrEnum</code> en dominio, columnas <code>String</code>. Más flexible para migrar valores sin ALTER TYPE.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Índices</span> Da 3 índices “inteligentes”.</div>
+    <p class="a">1) Keyset parcial de cursos published. 2) Unique parcial: una subscription activa por user. 3) Unique parcial de idempotency en submission. Bonus: idx unfinished submissions.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Relaciones</span> Describe el camino curso → evaluación.</div>
+    <p class="a">course → course_module → activity (+ rubric) → submission → model_output + evaluation → evaluation_score por dimensión.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Certificado</span> ¿Qué guarda un certificate?</div>
+    <p class="a">Snapshot (holder_name, course_title), code único, estado valid/revoked, unique (user, course).</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Audit</span> ¿Cómo es audit_log?</div>
+    <p class="a">Append-only: action, actor_id (SET NULL) + actor_name copiado, occurred_at indexado. No se edita historia.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Migraciones</span> ¿Quién aplica migraciones en compose?</div>
+    <p class="a">Servicio <code>migrate</code> (<code>alembic upgrade head</code>) corre una vez y termina; el API depende de eso para no racear N réplicas.</p>
+  </article>
+</section>
+
+<section id="infra">
+  <span class="eyebrow">7</span>
+  <h2>Infraestructura / topología</h2>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Compose</span> Lista servicios del docker-compose principal.</div>
+    <p class="a">db (Postgres 17), redis, rustfs + storage-init, migrate, api, web, edge (nginx). Volúmenes: db-data, object-data.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Entrada</span> ¿Cuál es el único HTTP público?</div>
+    <p class="a"><code>edge</code> (nginx): <code>/</code> → web, <code>/api</code> → api. El API no se publica directo en el stack piloto.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Redis</span> ¿Para qué usan Redis?</div>
+    <p class="a">Cola de evaluación (<code>ilia:evaluation:pending</code>) y rate-limit de auth (sorted sets). Sin Redis: cola in-process (dev/tests).</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">S3</span> ¿Por qué RustFS y URLs firmadas?</div>
+    <p class="a">El API no mueve bytes de video/avatar: firma URL; el cliente sube/baja directo a object storage. El filesystem del contenedor es efímero.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Health</span> ¿Qué distingue liveness de readiness?</div>
+    <p class="a">Liveness: proceso vivo. Readiness: puede servir (DB, y checks de LLM/storage según endpoint). El balanceador usa ready para sacar réplicas.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Lab físico</span> En la V1 de 5 laptops, ¿quién es SPOF?</div>
+    <p class="a">La laptop del balanceador (nginx): si se apaga, nadie entra. Ver <code>arquitectura-v1</code>.</p>
+  </article>
+</section>
+
+<section id="flujos">
+  <span class="eyebrow">8</span>
+  <h2>Flujos end-to-end (para narrar)</h2>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Login</span> Cuenta el login.</div>
+    <p class="a">UI login → <code>POST /api/v1/auth/...</code> → valida user en <code>identity.app_user</code> → cookie JWT httpOnly vía edge → frontend marca sesión → home.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Estudiar</span> Curso → lección → progreso.</div>
+    <p class="a">Catalog lista published → enroll crea <code>enrollment</code> → lesson screen pide body/resource → player reporta progress → <code>lesson_progress</code> con FK al mismo course.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Lab</span> Entrega de prompt.</div>
+    <p class="a">Lab screen → API submission (+ idempotency) → Redis queue → executor/judge → scores → UI poll/result. Cuota: PlanQuotaPolicy cableada en main.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Código</span> Práctica de código.</div>
+    <p class="a">Handoff SSO → Laravel dashboard → ejercicio → run/upload → code-runner → submission_runs + AiRisk → review instructor.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Certificado</span> Emisión.</div>
+    <p class="a">Reglas de completion en certificates feature → fila en <code>learning.certificate</code> con snapshot → verify público por code.</p>
+  </article>
+</section>
+
+<section id="trampas">
+  <span class="eyebrow">9</span>
+  <h2>Preguntas trampa / “si te acorralan”</h2>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Trampa</span> “¿Dónde está la lógica de negocio, en el router?”</div>
+    <p class="a">No. En domain + application. El router solo adapta HTTP ↔ use case.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Trampa</span> “¿Puedo importar el repo SQL desde el domain?”</div>
+    <p class="a">No. Domain solo ve Protocol. SQLAlchemy vive en infrastructure.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Trampa</span> “¿Frontend y API comparten base de datos?”</div>
+    <p class="a">No. Frontend solo HTTP. Una sola BD canónica del producto ILIA es Postgres del API.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Trampa</span> “¿Laravel usa las tablas assessment?”</div>
+    <p class="a">No. Tiene submissions propias. Son contextos distintos (código vs prompt-lab).</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Trampa</span> “Si cae Redis, ¿muere todo?”</div>
+    <p class="a">No. Login/cursos pueden seguir. Falla cola compartida / rate-limit distribuido; hay fallback in-process en un solo proceso.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Trampa</span> “¿MinIO o RustFS?”</div>
+    <p class="a">En compose actual: RustFS (API S3). El doc de lab V1 mencionaba MinIO como idea S3-compatible; el concepto es el mismo: object storage + URL firmada.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Trampa</span> “¿Cuántas bases de datos hay en total?”</div>
+    <p class="a">Al menos dos persistentes de dominio: Postgres ILIA + BD Laravel. Redis es efímero. S3 es objetos. Runner cero. Dev puede aplanar API a SQLite.</p>
+  </article>
+
+  <article class="qa">
+    <div class="q"><span class="tag">Cierre</span> Frase maestra si solo te dejan una.</div>
+    <p class="a">“ILIA es hexagonal por features: el dominio define contratos, la infra los cumple, main.py compone, y cada bounded context tiene su ownership de datos — el frontend espeja eso por HTTP; el módulo de código es un satélite con SSO.”</p>
+  </article>
+</section>
+
+<section>
+  <span class="eyebrow">Material hermano</span>
+  <p class="meta">Diagramas y tablas: <code>docs/arquitectura/ood-topologia-bd.html</code> / <code>.pdf</code>. Arquitectura física lab: <code>arquitectura-v1.html</code>.</p>
+</section>
+</main>
+</body>
+</html>

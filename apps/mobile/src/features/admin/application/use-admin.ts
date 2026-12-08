@@ -6,6 +6,7 @@ import { adminRepository, type AdminRepository } from '@/features/admin/data/adm
 export const adminKeys = {
   overview: ['admin', 'overview'] as const,
   usage: (days: number) => ['admin', 'usage', days] as const,
+  llmSpendAlert: (days: number) => ['admin', 'llm-spend-alert', days] as const,
   users: (query: string) => ['admin', 'users', query] as const,
   audit: ['admin', 'audit'] as const,
   cohorts: ['admin', 'cohorts'] as const,
@@ -21,6 +22,21 @@ export function useOverview(repository: AdminRepository = adminRepository) {
 
   return {
     overview: query.data ?? null,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
+}
+
+export function useLlmSpendAlert(days = 30, repository: AdminRepository = adminRepository) {
+  const query = useQuery({
+    queryKey: adminKeys.llmSpendAlert(days),
+    queryFn: () => repository.llmSpendAlert(days),
+    retry: false,
+  });
+
+  return {
+    alert: query.data ?? null,
     isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,
@@ -114,6 +130,25 @@ export function useCohorts(repository: AdminRepository = adminRepository) {
     isSuccess: query.isSuccess,
     refetch: query.refetch,
   };
+}
+
+export function useUpdatePlan(repository: AdminRepository = adminRepository) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (args: {
+      code: string;
+      priceCents?: number | null;
+      monthlyEvaluations?: number | null;
+    }) =>
+      repository.updatePlan(args.code, {
+        priceCents: args.priceCents,
+        monthlyEvaluations: args.monthlyEvaluations,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: adminKeys.audit });
+    },
+  });
 }
 
 export function useCreateCohort(repository: AdminRepository = adminRepository) {

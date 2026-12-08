@@ -20,7 +20,7 @@ export function ContinueHero({ enrolled }: { enrolled: EnrolledCourse }) {
 
   const target =
     detail && !isLoading
-      ? resumeTargetForCourse(course.slug, course.instructorName, detail.modules, progress)
+      ? resumeTargetForCourse(course.slug, course.instructorName, detail.modules, progress, course.id)
       : {
           href: progress.nextLesson
             ? `/catalog/${course.slug}/lessons/${progress.nextLesson.lessonId}`

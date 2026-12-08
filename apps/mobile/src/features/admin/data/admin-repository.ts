@@ -1,9 +1,11 @@
 import { HttpClient, httpClient } from '@/core/api/http-client';
 import { mapPage, type Page, type PageDto } from '@/core/api/page';
 import type { Role } from '@/features/auth/domain/entities';
+import type { Plan } from '@/features/billing/domain/entities';
 import type {
   AuditEntry,
   Cohort,
+  LlmSpendAlert,
   ManagedUser,
   PlatformOverview,
   UsageReport,
@@ -44,6 +46,14 @@ export interface AdminRepository {
   audit(offset?: number): Promise<Page<AuditEntry>>;
   cohorts(): Promise<{ items: Cohort[] }>;
   createCohort(input: { name: string; code: string }): Promise<Cohort>;
+  updatePlan(
+    code: string,
+    patch: {
+      priceCents?: number | null;
+      monthlyEvaluations?: number | null;
+    },
+  ): Promise<Plan>;
+  llmSpendAlert(days?: number): Promise<LlmSpendAlert>;
 }
 
 export class HttpAdminRepository implements AdminRepository {
@@ -159,6 +169,59 @@ export class HttpAdminRepository implements AdminRepository {
   async createCohort(input: { name: string; code: string }): Promise<Cohort> {
     const dto = await this.http.post<CohortDto>(ADMIN_COHORTS_PATH, createCohortBody(input));
     return mapCohortDto(dto);
+  }
+
+  async updatePlan(
+    code: string,
+    patch: { priceCents?: number | null; monthlyEvaluations?: number | null },
+  ): Promise<Plan> {
+    const body: Record<string, number | null> = {};
+    if (patch.priceCents !== undefined) body.price_cents = patch.priceCents;
+    if (patch.monthlyEvaluations !== undefined) body.monthly_evaluations = patch.monthlyEvaluations;
+
+    const dto = await this.http.patch<{
+      id: string;
+      code: string;
+      name: string;
+      description: string;
+      monthly_evaluations: number | null;
+      allowed_levels: string[];
+      can_issue_certificates: boolean;
+      can_post_in_forum: boolean;
+      price_cents: number | null;
+      is_default: boolean;
+    }>(`/admin/plans/${encodeURIComponent(code)}`, body);
+
+    return {
+      id: dto.id,
+      code: dto.code,
+      name: dto.name,
+      description: dto.description,
+      monthlyEvaluations: dto.monthly_evaluations,
+      allowedLevels: dto.allowed_levels as Plan['allowedLevels'],
+      canIssueCertificates: dto.can_issue_certificates,
+      canPostInForum: dto.can_post_in_forum,
+      priceCents: dto.price_cents,
+      isDefault: dto.is_default,
+    };
+  }
+
+  async llmSpendAlert(days = 30): Promise<LlmSpendAlert> {
+    const dto = await this.http.get<{
+      threshold: number;
+      estimated_cost: number;
+      prices_configured: boolean;
+      triggered: boolean;
+      message: string;
+    }>(`/admin/alerts/llm-spend?days=${days}`);
+
+    return {
+      threshold: dto.threshold,
+      estimatedCost: dto.estimated_cost,
+      pricesConfigured: dto.prices_configured,
+      triggered: dto.triggered,
+      message: dto.message,
+    };
   }
 }
 

@@ -471,6 +471,78 @@ export function NoCoursesCard() {
   );
 }
 
+/** Home for instructors: their authored courses, not the student empty state. */
+export function InstructorTeachingCard({
+  courses,
+}: {
+  courses: readonly { id: string; title: string; status: string; lessonCount: number }[];
+}) {
+  const theme = useTheme();
+  const primary = courses[0];
+
+  return (
+    <View
+      style={[
+        styles.empty,
+        {
+          backgroundColor: theme.colors.surface,
+          borderColor: theme.colors.divider,
+          borderRadius: theme.radius.lg,
+        },
+      ]}
+    >
+      <Image source={LIA_SHOW} contentFit="contain" style={styles.emptyLia} />
+      <View style={styles.emptyText}>
+        <Text
+          style={[
+            styles.emptyTitle,
+            { color: theme.colors.ink, fontFamily: theme.typography.displayBold.family },
+          ]}
+          accessibilityRole="header"
+        >
+          {primary ? `Tu taller: ${primary.title}` : 'Panel de instructor'}
+        </Text>
+        <Text style={[styles.sideBody, { color: theme.colors.neutral[700] }]}>
+          {primary
+            ? `Tienes ${courses.length} ${courses.length === 1 ? 'curso' : 'cursos'} a tu cargo. Revisa el roster, las entregas y el módulo de código.`
+            : 'Todavía no tienes un curso publicado. Crea uno desde el panel de instructor.'}
+        </Text>
+        <View style={styles.emptyAction}>
+          <Link href={(primary ? `/instructor/courses/${primary.id}` : '/instructor') as Href} asChild>
+            <Pressable accessibilityRole="link">
+              {({ pressed }) => (
+                <View
+                  style={[
+                    styles.heroButtonInline,
+                    styles.emptyButton,
+                    {
+                      backgroundColor: theme.colors.accentButton,
+                      borderRadius: theme.radius.md,
+                      opacity: pressed ? 0.85 : 1,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.heroButtonLabel, { color: ON_ACCENT }]}>
+                    {primary ? 'Abrir mi taller' : 'Ir al panel'}
+                  </Text>
+                  <ArrowRight size={18} color={ON_ACCENT} strokeWidth={2.2} />
+                </View>
+              )}
+            </Pressable>
+          </Link>
+          <Link href="/instructor" asChild>
+            <Pressable accessibilityRole="link" style={{ marginTop: 10 }}>
+              <Text style={{ color: theme.colors.accentButton, fontWeight: '600', fontSize: 14 }}>
+                Ver panel de instructor →
+              </Text>
+            </Pressable>
+          </Link>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   heroPhoneChip: {
     paddingRight: 104,

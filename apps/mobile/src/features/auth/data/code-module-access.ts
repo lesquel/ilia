@@ -1,3 +1,4 @@
+import { codeModulePath, type CodeModuleDestination } from '@/features/auth/domain/code-module-destination';
 import { httpClient } from '@/core/api/http-client';
 import { authRepository } from '@/features/auth/data/auth-repository';
 
@@ -15,8 +16,12 @@ function isTailnetIp(hostname: string): boolean {
   return [a, b, c, d].every((n) => n <= 255) && a === 100 && b >= 64 && b <= 127;
 }
 
-export async function openOfficialCodeModule(url = codeModuleUrl): Promise<void> {
+export async function openOfficialCodeModule(
+  url = codeModuleUrl,
+  destination: CodeModuleDestination = {},
+): Promise<void> {
   if (!url) throw new Error('El módulo de código no está configurado.');
+  const path = codeModulePath(destination);
   const target = new URL(url);
   if (target.protocol !== 'https:' && !(target.protocol === 'http:' &&
       (['localhost', '127.0.0.1'].includes(target.hostname) || isTailnetIp(target.hostname)))) {
@@ -48,7 +53,7 @@ export async function openOfficialCodeModule(url = codeModuleUrl): Promise<void>
     const body = await response.json().catch(() => null);
     throw new Error(typeof body?.message === 'string' ? body.message : 'No se pudo abrir el módulo.');
   }
-  window.location.assign(`${url}/modulo`);
+  window.location.assign(`${url}${path}`);
 }
 
 export async function signInToCodeModule(

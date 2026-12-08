@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ILIA — OOD: frontend, backends, topología y BD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+:root{
+  --bg:#f5f7f8; --surface:#ffffff; --fg:#17242b; --muted:#56666e; --line:#cfd8dc;
+  --accent:#0a6c86; --async:#b0620a; --ok:#2e7d4f; --soft:#e7eef1;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10181c; --surface:#16222a; --fg:#e3eaed; --muted:#9aaab2; --line:#2e3f48;
+  --accent:#4fb8d6; --async:#f0a347; --ok:#6cc596; --soft:#1c2c35; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10181c; --surface:#16222a; --fg:#e3eaed; --muted:#9aaab2; --line:#2e3f48;
+  --accent:#4fb8d6; --async:#f0a347; --ok:#6cc596; --soft:#1c2c35; color-scheme:dark}
+
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--body)}
+main{max-width:980px;margin:0 auto;padding-inline:20px;padding-block:36px 64px;display:grid;gap:36px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:2.15rem}
+h2{font-size:1.55rem}
+h3{font-size:1.08rem;margin-top:4px}
+p{margin:0;max-width:72ch}
+.eyebrow{font:500 .75rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+header,section{display:grid;gap:14px}
+.meta{color:var(--muted)}
+figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;display:grid;gap:8px;overflow-x:auto}
+figure svg{width:100%;min-width:640px;height:auto;display:block;color:var(--fg)}
+figcaption{color:var(--muted);font-size:.88rem}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:640px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 .7rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--soft)}
+tr:last-child td{border-bottom:0}
+code,.mono{font-family:var(--mono);font-size:.84em;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font:500 .7rem var(--mono);padding:2px 7px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.sync{color:var(--accent)} .dec{color:var(--async)} .ok{color:var(--ok)}
+.note{border-left:3px solid var(--async);background:var(--surface);padding:12px 14px;display:grid;gap:6px}
+.note ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.grid2>*{min-width:0}
+.statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:grid;gap:4px}
+.stat strong{font-family:var(--display);font-size:1.55rem;line-height:1}
+.stat span{font:500 .72rem var(--mono);color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.layer{font-family:var(--mono);font-size:.78rem}
+@media print{
+  @page{size:A4;margin:12mm}
+  main{padding-block:0}
+  figure,pre,.note,tr,.stat{break-inside:avoid}
+  h2,h3{break-after:avoid}
+  main,section,header,.grid2,.grid2>div,.statrow{display:block}
+  main>*,section>*,header>*,.grid2>div>*,.statrow>*{margin-bottom:10px}
+  main>section{margin-top:22px}
+  figure svg{min-width:0;max-height:118mm}
+  .tbl,figure{overflow:visible}
+  table{min-width:0;font-size:.74rem}
+  th,td{padding:5px 7px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <span class="eyebrow">Lección OOD · Proyecto ILIA</span>
+  <h1>Topología completa: frontend, backends y BD</h1>
+  <p class="meta">Material de apoyo OOD: monorepo entero (Expo + FastAPI + Laravel + code-runner), capas por feature, ownership de datos e infraestructura. Fuente de tablas API: <code>apps/api/app/core/schemas.py</code>.</p>
+</header>
+
+<section>
+  <span class="eyebrow">Cifras rápidas</span>
+  <div class="statrow">
+    <div class="stat"><strong>4</strong><span>Apps runtime</span></div>
+    <div class="stat"><strong>14</strong><span>Features frontend</span></div>
+    <div class="stat"><strong>13</strong><span>Features API</span></div>
+    <div class="stat"><strong>7</strong><span>Schemas Postgres</span></div>
+    <div class="stat"><strong>27</strong><span>Tablas ILIA</span></div>
+    <div class="stat"><strong>~15</strong><span>Tablas Laravel</span></div>
+  </div>
+</section>
+
+<!-- ========== 0. MONOREPO ========== -->
+<section>
+  <span class="eyebrow">0 · Monorepo</span>
+  <h2>Qué hay en el repo y quién habla con quién</h2>
+
+  <figure>
+    <svg viewBox="0 0 940 430" role="img" aria-label="Mapa del monorepo ILIA: frontend Expo, API FastAPI, Laravel práctica de código y code-runner.">
+      <g font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" fill="currentColor">
+        <rect x="340" y="16" width="240" height="48" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="460" y="36" text-anchor="middle" font-weight="600">Usuario (web / móvil)</text>
+        <text x="460" y="52" text-anchor="middle" font-size="10" opacity=".7">mismo origen vía edge</text>
+
+        <rect x="40" y="100" width="280" height="120" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="180" y="124" text-anchor="middle" font-weight="600">FRONTEND</text>
+        <text x="180" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11">apps/mobile</text>
+        <text x="180" y="168" text-anchor="middle" font-size="11" opacity=".8">Expo Router · React Native Web</text>
+        <text x="180" y="188" text-anchor="middle" font-size="11" opacity=".8">14 features · sin BD propia</text>
+        <text x="180" y="206" text-anchor="middle" font-size="11" opacity=".8">HTTP → /api/v1</text>
+
+        <rect x="340" y="100" width="280" height="120" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="480" y="124" text-anchor="middle" font-weight="600">BACKEND PRINCIPAL</text>
+        <text x="480" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11">apps/api</text>
+        <text x="480" y="168" text-anchor="middle" font-size="11" opacity=".8">FastAPI · hexagonal · 13 features</text>
+        <text x="480" y="188" text-anchor="middle" font-size="11" opacity=".8">Postgres 27 tablas · Redis · S3</text>
+        <text x="480" y="206" text-anchor="middle" font-size="11" opacity=".8">composition root: main.py</text>
+
+        <rect x="640" y="100" width="280" height="120" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="780" y="124" text-anchor="middle" font-weight="600">BACKEND SATÉLITE</text>
+        <text x="780" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11">apps/entregas-codigo-victor</text>
+        <text x="780" y="168" text-anchor="middle" font-size="11" opacity=".8">Laravel · Blade + JS práctica</text>
+        <text x="780" y="188" text-anchor="middle" font-size="11" opacity=".8">BD propia (~15 tablas)</text>
+        <text x="780" y="206" text-anchor="middle" font-size="11" opacity=".8">SSO ticket desde API</text>
+
+        <rect x="640" y="260" width="280" height="90" rx="6" fill="none" stroke="currentColor" stroke-dasharray="5 3"/>
+        <text x="780" y="288" text-anchor="middle" font-weight="600">SANDBOX</text>
+        <text x="780" y="310" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11">apps/code-runner</text>
+        <text x="780" y="330" text-anchor="middle" font-size="11" opacity=".8">HTTP mínimo · sin BD · python/node/php</text>
+
+        <rect x="40" y="260" width="280" height="90" rx="6" fill="none" stroke="currentColor"/>
+        <text x="180" y="288" text-anchor="middle" font-weight="600">edge · nginx</text>
+        <text x="180" y="310" text-anchor="middle" font-size="11" opacity=".8">/ → web · /api → api</text>
+        <text x="180" y="330" text-anchor="middle" font-size="11" opacity=".8">cookie httpOnly mismo origen</text>
+
+        <rect x="340" y="260" width="280" height="90" rx="6" fill="none" stroke="currentColor"/>
+        <text x="480" y="288" text-anchor="middle" font-weight="600">Persistencia ILIA</text>
+        <text x="480" y="310" text-anchor="middle" font-size="11" opacity=".8">Postgres 17 · Redis 7 · RustFS S3</text>
+        <text x="480" y="330" text-anchor="middle" font-size="11" opacity=".8">migrate antes de api</text>
+
+        <g stroke="currentColor" stroke-width="1.4" fill="none">
+          <line x1="460" y1="64" x2="180" y2="98"/>
+          <line x1="460" y1="64" x2="480" y2="98"/>
+          <path d="M540,64 H780 V98"/>
+          <line x1="180" y1="220" x2="180" y2="258"/>
+          <line x1="320" y1="160" x2="338" y2="160"/>
+          <line x1="480" y1="220" x2="480" y2="258"/>
+          <line x1="620" y1="160" x2="638" y2="160" stroke-dasharray="4 3"/>
+          <line x1="780" y1="220" x2="780" y2="258"/>
+        </g>
+        <g font-family="IBM Plex Mono, monospace" font-size="10" opacity=".8">
+          <text x="250" y="152">JSON /api/v1</text>
+          <text x="600" y="152">SSO ticket</text>
+          <text x="700" y="250">POST /run</text>
+        </g>
+        <text x="40" y="390" font-size="11" opacity=".75">Regla: el frontend nunca habla a Postgres. Laravel no comparte la BD del API. El runner no persiste nada.</text>
+        <text x="40" y="410" font-size="11" opacity=".75">También en el repo (no runtime de usuario): media/video-tools, docs/, e2e/, deploy/.</text>
+      </g>
+    </svg>
+    <figcaption>Cuatro piezas runtime. El frontend espeja features del API; el módulo de código es un producto aparte enlazado por identidad (SSO), no por tablas compartidas.</figcaption>
+  </figure>
+</section>
+
+<!-- ========== 0b. FRONTEND ========== -->
+<section>
+  <span class="eyebrow">0b · Frontend</span>
+  <h2>apps/mobile — Expo Router, features espejo del API</h2>
+  <p>Un solo cliente para web y móvil. Capas por feature: <code>domain</code> → <code>application</code> (hooks) → <code>data</code> (repositories HTTP) → <code>presentation</code> (screens). Rutas en <code>src/app/</code> (file-based). HTTP central en <code>src/core/api/http-client.ts</code> contra <code>EXPO_PUBLIC_API_URL</code> + <code>/api/v1</code>.</p>
+
+  <figure>
+    <svg viewBox="0 0 940 300" role="img" aria-label="Capas del frontend Expo por feature.">
+      <g font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" fill="currentColor">
+        <rect x="40" y="30" width="200" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="140" y="58" text-anchor="middle" font-weight="600">presentation/</text>
+        <text x="140" y="78" text-anchor="middle" font-size="11" opacity=".75">screens · UI</text>
+
+        <rect x="280" y="30" width="200" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="380" y="58" text-anchor="middle" font-weight="600">application/</text>
+        <text x="380" y="78" text-anchor="middle" font-size="11" opacity=".75">hooks use-*</text>
+
+        <rect x="520" y="30" width="200" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="620" y="58" text-anchor="middle" font-weight="600">domain/</text>
+        <text x="620" y="78" text-anchor="middle" font-size="11" opacity=".75">entities · reglas</text>
+
+        <rect x="280" y="140" width="440" height="70" rx="6" fill="none" stroke="currentColor"/>
+        <text x="500" y="168" text-anchor="middle" font-weight="600">data/ + core/api</text>
+        <text x="500" y="188" text-anchor="middle" font-size="11" opacity=".75">*-repository.ts · HttpClient · cookies / credentials</text>
+
+        <rect x="40" y="140" width="200" height="70" rx="6" fill="none" stroke="currentColor"/>
+        <text x="140" y="168" text-anchor="middle" font-weight="600">src/app/</text>
+        <text x="140" y="188" text-anchor="middle" font-size="11" opacity=".75">Expo Router pages</text>
+
+        <g stroke="currentColor" stroke-width="1.4" fill="none">
+          <line x1="240" y1="65" x2="278" y2="65"/>
+          <line x1="480" y1="65" x2="518" y2="65"/>
+          <path d="M380,100 V138"/>
+          <path d="M140,210 V250 H500 V212"/>
+          <path d="M240,175 H278"/>
+        </g>
+        <text x="40" y="270" font-size="11" opacity=".75">Paralelo OOD con el API: presentation≈interface, application≈use cases, data≈infrastructure HTTP, domain=puro.</text>
+      </g>
+    </svg>
+  </figure>
+
+  <h3>14 features del frontend</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Feature</th><th>Capas</th><th>Pantallas / rutas clave</th><th>Habla con</th></tr></thead>
+    <tbody>
+      <tr><td><code>auth</code></td><td>completa</td><td>login, register, forgot/reset, account, code-module handoff</td><td><code>/auth</code>, SSO código</td></tr>
+      <tr><td><code>catalog</code></td><td>completa</td><td><code>/catalog</code>, <code>/catalog/[slug]</code></td><td><code>/catalog</code></td></tr>
+      <tr><td><code>enrollment</code></td><td>completa</td><td>my-courses, lesson player/quiz/article</td><td><code>/enrollments</code></td></tr>
+      <tr><td><code>lab</code></td><td>completa</td><td><code>/lab/[activityId]</code>, result, compare</td><td><code>/lab</code> (evaluation)</td></tr>
+      <tr><td><code>billing</code></td><td>completa</td><td><code>/plans</code></td><td><code>/billing</code></td></tr>
+      <tr><td><code>certificates</code></td><td>completa</td><td><code>/certificates</code>, verify, achievements</td><td><code>/certificates</code>, achievements</td></tr>
+      <tr><td><code>forum</code></td><td>completa</td><td>forum del curso / thread</td><td><code>/forum</code></td></tr>
+      <tr><td><code>instructor</code></td><td>completa</td><td>courses, editor, roster, review</td><td><code>/instructor</code></td></tr>
+      <tr><td><code>admin</code></td><td>completa</td><td><code>/admin</code> (overview, users, usage, plans)</td><td><code>/admin</code></td></tr>
+      <tr><td><code>notifications</code></td><td>completa</td><td>campana / inbox</td><td><code>/notifications</code></td></tr>
+      <tr><td><code>home</code></td><td>app+domain+UI</td><td>dashboard post-login</td><td>compone varios</td></tr>
+      <tr><td><code>landing</code></td><td>domain+UI</td><td>index marketing</td><td>—</td></tr>
+      <tr><td><code>legal</code></td><td>domain+UI</td><td>terms, privacy</td><td>—</td></tr>
+      <tr><td><code>recipes</code></td><td>completa</td><td>recetario</td><td>API / contenido</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="note">
+    <strong>Flujo SSO al módulo de código (frontend → API → Laravel)</strong>
+    <ul>
+      <li>UI: <code>code-module-button</code> / <code>code-module-handoff-screen</code> + ruta <code>/codigo</code>.</li>
+      <li>API emite ticket corto en <code>/api/v1/auth/code-module</code> (shared secret).</li>
+      <li>Laravel valida en <code>POST /acceso/ilia</code> (<code>IdentidadIlia</code> + middleware) y abre sesión propia.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ========== 0c. BACKENDS ========== -->
+<section>
+  <span class="eyebrow">0c · Backends</span>
+  <h2>Tres backends: API ILIA, Laravel práctica, code-runner</h2>
+
+  <div class="tbl"><table>
+    <thead><tr><th>App</th><th>Stack</th><th>BD</th><th>Responsabilidad</th><th>Consumidores</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>apps/api</code></td>
+        <td>FastAPI + SQLAlchemy + Alembic</td>
+        <td>Postgres ILIA (27) + Redis + S3</td>
+        <td>Plataforma: auth, cursos, lab IA, billing, foro, admin…</td>
+        <td>mobile/web; Laravel (SSO)</td>
+      </tr>
+      <tr>
+        <td><code>apps/entregas-codigo-victor</code></td>
+        <td>Laravel + Blade + JS (<code>public/practica</code>)</td>
+        <td>SQLite/MySQL propia</td>
+        <td>Ejercicios de código, sandbox, riesgo IA, agenda, reportes</td>
+        <td>Usuario vía SSO; llama al runner</td>
+      </tr>
+      <tr>
+        <td><code>apps/code-runner</code></td>
+        <td>Python <code>ThreadingHTTPServer</code></td>
+        <td>Ninguna (tmpfs)</td>
+        <td>Ejecutar python/node/php con tests y timeout</td>
+        <td>Solo Laravel (<code>HttpCodeRunner</code>)</td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <h3>Laravel — módulos internos (OOD práctico)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Área</th><th>Piezas</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td>Acceso / SSO</td><td><code>AccesoIliaController</code>, <code>IdentidadIlia</code>, <code>ValidarIdentidadIlia</code></td><td>Entrada con ticket ILIA; sesión local</td></tr>
+      <tr><td>Práctica</td><td><code>CodePracticeController</code>, vistas Blade, <code>CursosEjercicios</code></td><td>Dashboard, tareas, entregas, review instructor</td></tr>
+      <tr><td>Sandbox</td><td><code>CodeSandboxController</code>, <code>SubmissionPipeline</code>, <code>CodeRunner</code></td><td>Ejecutar / subir código; adapters Process o HTTP</td></tr>
+      <tr><td>Riesgo IA</td><td><code>AiRiskAssessor</code>, watermark, similarity, corpus, rubric</td><td>Score/band de uso de IA en entregas</td></tr>
+      <tr><td>Agenda</td><td><code>AgendaController</code> + servicios Agenda/*</td><td>Fechas/eventos de tareas (routing de mensajes)</td></tr>
+      <tr><td>Reportes</td><td><code>ReporteEntregasController</code>, colas Rabbit opcionales</td><td>Reportes sync/async de entregas</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>BD Laravel (propia, no es el Postgres ILIA)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Tabla</th><th>Notas</th></tr></thead>
+    <tbody>
+      <tr><td><code>users</code></td><td>+ role + campos identidad ILIA</td></tr>
+      <tr><td><code>exercises</code></td><td>instructor, language, starter_code, límites, ai_policy</td></tr>
+      <tr><td><code>exercise_tests</code></td><td>casos public/hidden, stdin/stdout esperado</td></tr>
+      <tr><td><code>exercise_watermarks</code> / <code>exercise_views</code></td><td>anti-copia · apertura de enunciado</td></tr>
+      <tr><td><code>submissions</code></td><td>código, history JSON, ai_usage</td></tr>
+      <tr><td><code>submission_runs</code></td><td>resultado del runner (passed/failed/timeout)</td></tr>
+      <tr><td><code>submission_ai_assessments</code> / <code>labels</code> / <code>overrides</code> / <code>explanations</code></td><td>pipeline riesgo IA</td></tr>
+      <tr><td><code>code_reports</code> + jobs/cache Laravel</td><td>reportes y colas framework</td></tr>
+      <tr><td>agenda routing</td><td>migración <code>create_agenda_routing</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>code-runner — contrato mínimo</h3>
+  <p><code>POST /</code> con <code>{ language, code, tests[], limits }</code> → <code>{ status, passed, failed, results[] }</code>. Lenguajes: python, javascript, php. Sin red de app; proceso aislado; sin persistencia.</p>
+</section>
+
+<!-- ========== 1. OOD / HEXAGONAL ========== -->
+<section>
+  <span class="eyebrow">1 · Diseño orientado a objetos</span>
+  <h2>Patrón: hexagonal por vertical slice</h2>
+  <p>Cada feature es un bounded context. El dominio no conoce FastAPI ni SQLAlchemy. Los use cases reciben <em>puertos</em> (<code>Protocol</code>); la infraestructura los implementa. <code>main.py</code> es el único composition root: construye containers e inyecta dependencias.</p>
+
+  <figure>
+    <svg viewBox="0 0 920 420" role="img" aria-label="Capas de una feature: interface, application, domain e infrastructure, con main.py como composition root.">
+      <g font-family="IBM Plex Sans, system-ui, sans-serif" font-size="13" fill="currentColor">
+        <rect x="40" y="30" width="200" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="140" y="58" text-anchor="middle" font-weight="600">interface/</text>
+        <text x="140" y="78" text-anchor="middle" font-size="11" opacity=".75">router · schemas · DI</text>
+
+        <rect x="280" y="30" width="200" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="380" y="58" text-anchor="middle" font-weight="600">application/</text>
+        <text x="380" y="78" text-anchor="middle" font-size="11" opacity=".75">use cases</text>
+
+        <rect x="520" y="30" width="200" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="620" y="58" text-anchor="middle" font-weight="600">domain/</text>
+        <text x="620" y="78" text-anchor="middle" font-size="11" opacity=".75">entities · ports · rules</text>
+
+        <rect x="280" y="160" width="440" height="80" rx="6" fill="none" stroke="currentColor"/>
+        <text x="500" y="192" text-anchor="middle" font-weight="600">infrastructure/</text>
+        <text x="500" y="214" text-anchor="middle" font-size="11" opacity=".75">models ORM · sql_/memory_ repos · adapters (LLM, Redis, S3)</text>
+
+        <rect x="40" y="160" width="200" height="80" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="140" y="192" text-anchor="middle" font-weight="600">main.py</text>
+        <text x="140" y="214" text-anchor="middle" font-size="11" opacity=".75">composition root</text>
+
+        <g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#arr)">
+          <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+          <line x1="240" y1="65" x2="278" y2="65"/>
+          <line x1="480" y1="65" x2="518" y2="65"/>
+          <path d="M380,100 V158"/>
+          <path d="M140,240 V300 H500 V242"/>
+          <path d="M240,200 H278"/>
+        </g>
+        <g font-family="IBM Plex Mono, monospace" font-size="11" opacity=".85">
+          <text x="250" y="55">HTTP → UC</text>
+          <text x="490" y="55">usa ports</text>
+          <text x="390" y="130">orquesta</text>
+          <text x="250" y="190">inyecta</text>
+          <text x="300" y="290">adapters concretos</text>
+        </g>
+
+        <rect x="40" y="320" width="840" height="70" rx="6" fill="none" stroke="currentColor" stroke-dasharray="4 3"/>
+        <text x="460" y="348" text-anchor="middle" font-weight="600">Regla OOD clave</text>
+        <text x="460" y="370" text-anchor="middle" font-size="12" opacity=".8">Features no importan containers ajenos. El cableado cruzado (cuotas, entitlements) ocurre solo en main.py.</text>
+      </g>
+    </svg>
+    <figcaption>Ejemplo canónico: <code>features/evaluation/</code> — domain con <code>PromptExecutor</code>/<code>PromptJudge</code> separados; application orquesta; infrastructure tiene SQL, Redis queue y adapters LLM; interface expone <code>/lab</code>.</figcaption>
+  </figure>
+
+  <h3>Qué hay en cada capa (vocabulario para la lección)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Capa</th><th>Tipos OOD</th><th>Depende de</th><th>No puede conocer</th></tr></thead>
+    <tbody>
+      <tr><td class="layer">domain/</td><td>dataclasses, <code>StrEnum</code>, <code>Protocol</code> (ports), errores, reglas puras</td><td>Nada externo</td><td>FastAPI, SQLAlchemy, Redis, HTTP</td></tr>
+      <tr><td class="layer">application/</td><td>Use cases (clases/funciones de orquestación)</td><td>Solo ports del domain</td><td>Detalles de BD o HTTP</td></tr>
+      <tr><td class="layer">infrastructure/</td><td>Models ORM, repos SQL/memory, adapters</td><td>Domain + drivers</td><td>Routers (la interface los usa a ellos)</td></tr>
+      <tr><td class="layer">interface/</td><td>Router FastAPI, Pydantic schemas, <code>dependencies.py</code></td><td>Application + containers</td><td>SQL crudo (pasa por repos)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ========== 2. MODULES ========== -->
+<section>
+  <span class="eyebrow">2 · Módulos / features</span>
+  <h2>13 features: qué tiene cada uno y cómo se conectan</h2>
+
+  <figure>
+    <svg viewBox="0 0 940 520" role="img" aria-label="Grafo de dependencias entre features del API ILIA.">
+      <g font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" fill="currentColor">
+        <!-- center auth -->
+        <rect x="390" y="220" width="140" height="50" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="460" y="250" text-anchor="middle" font-weight="600">auth</text>
+
+        <rect x="40" y="40" width="130" height="44" rx="5" fill="none" stroke="currentColor"/>
+        <text x="105" y="67" text-anchor="middle">catalog</text>
+        <rect x="200" y="40" width="130" height="44" rx="5" fill="none" stroke="currentColor"/>
+        <text x="265" y="67" text-anchor="middle">enrollment</text>
+        <rect x="360" y="40" width="130" height="44" rx="5" fill="none" stroke="currentColor"/>
+        <text x="425" y="67" text-anchor="middle">evaluation</text>
+        <rect x="520" y="40" width="130" height="44" rx="5" fill="none" stroke="currentColor"/>
+        <text x="585" y="67" text-anchor="middle">billing</text>
+        <rect x="680" y="40" width="130" height="44" rx="5" fill="none" stroke="currentColor"/>
+        <text x="745" y="67" text-anchor="middle">certificates</text>
+
+        <rect x="80" y="140" width="130" height="44" rx="5" fill="none" stroke="currentColor"/>
+        <text x="145" y="167" text-anchor="middle">forum</text>
+        <rect x="240" y="140" width="130" height="44" rx="5" fill="none" stroke="currentColor"/>
+        <text x="305" y="167" text-anchor="middle">instructor</text>
+        <rect x="400" y="140" width="130" height="44" rx="5" fill="none" stroke="currentColor"/>
+        <text x="465" y="167" text-anchor="middle">admin</text>
+        <rect x="560" y="140" width="150" height="44" rx="5" fill="none" stroke="currentColor"/>
+        <text x="635" y="167" text-anchor="middle">notifications</text>
+        <rect x="740" y="140" width="130" height="44" rx="5" fill="none" stroke="currentColor"/>
+        <text x="805" y="167" text-anchor="middle">storage</text>
+
+        <rect x="200" y="340" width="130" height="44" rx="5" fill="none" stroke="currentColor" stroke-dasharray="4 3"/>
+        <text x="265" y="367" text-anchor="middle">health</text>
+        <rect x="360" y="340" width="130" height="44" rx="5" fill="none" stroke="currentColor" stroke-dasharray="4 3"/>
+        <text x="425" y="367" text-anchor="middle">ops</text>
+        <rect x="520" y="340" width="220" height="44" rx="5" fill="none" stroke="currentColor" stroke-dasharray="4 3"/>
+        <text x="630" y="367" text-anchor="middle">Laravel code-module (SSO)</text>
+
+        <g stroke="currentColor" stroke-width="1.2" fill="none" opacity=".7">
+          <line x1="265" y1="84" x2="430" y2="220"/>
+          <line x1="425" y1="84" x2="460" y2="220"/>
+          <line x1="585" y1="84" x2="490" y2="220"/>
+          <line x1="745" y1="84" x2="500" y2="220"/>
+          <line x1="145" y1="184" x2="420" y2="230"/>
+          <line x1="305" y1="184" x2="440" y2="220"/>
+          <line x1="465" y1="184" x2="460" y2="220"/>
+          <line x1="635" y1="184" x2="500" y2="230"/>
+          <path d="M265,84 V110 H105 V140"/>
+          <path d="M305,140 V110 H585"/>
+          <path d="M425,84 H500 V120"/>
+          <line x1="530" y1="62" x2="640" y2="62" stroke-dasharray="4 3"/>
+          <path d="M805,184 V280 H530 V340"/>
+          <path d="M500,270 V338"/>
+        </g>
+        <g font-family="IBM Plex Mono, monospace" font-size="10" opacity=".75">
+          <text x="560" y="55" fill="#b0620a">cuota cableada en main</text>
+          <text x="40" y="450">Líneas = dependencia de identidad / datos / puertos. health y ops solo interface.</text>
+          <text x="40" y="470">storage no tiene router: lo consumen instructor (media) y auth (avatar).</text>
+          <text x="40" y="490">SSO al módulo de código: ticket corto vía /api/v1/auth/code-module · BD separada.</text>
+        </g>
+      </g>
+    </svg>
+    <figcaption>Dependencias de negocio entre features. El grafo no es import estático de paquetes: se materializa en containers construidos en <code>main.py</code>.</figcaption>
+  </figure>
+
+  <h3>Inventario por módulo</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Feature</th><th>Capas</th><th>Schema / tablas</th><th>Router</th><th>Rol OOD</th></tr></thead>
+    <tbody>
+      <tr><td><code>auth</code></td><td>completa</td><td><code>identity.*</code> (+ cohort en learning)</td><td><code>/auth</code></td><td>Usuario, JWT/cookie, reset, SSO código, throttle</td></tr>
+      <tr><td><code>catalog</code></td><td>completa</td><td><code>catalog.*</code> (3)</td><td><code>/catalog</code></td><td>Cursos publicados, keyset pagination</td></tr>
+      <tr><td><code>enrollment</code></td><td>completa</td><td>enrollment, progress, cohort</td><td><code>/enrollments</code></td><td>Matrícula y progreso</td></tr>
+      <tr><td><code>evaluation</code></td><td>completa + LLM + queue</td><td><code>assessment.*</code> + <code>llm_usage</code></td><td><code>/lab</code></td><td>Actividades, submissions async, scoring</td></tr>
+      <tr><td><code>certificates</code></td><td>completa</td><td><code>learning.certificate</code></td><td><code>/certificates</code></td><td>Emisión / verificación / revocación</td></tr>
+      <tr><td><code>forum</code></td><td>completa</td><td>forum_thread, forum_post</td><td><code>/forum</code></td><td>Hilos por curso/módulo/cohort</td></tr>
+      <tr><td><code>billing</code></td><td>completa</td><td>plan, subscription, checkout, invoice, webhook</td><td><code>/billing</code></td><td>Planes, entitlements, checkout simulado</td></tr>
+      <tr><td><code>admin</code></td><td>completa</td><td><code>audit.audit_log</code> (+ lee uso)</td><td><code>/admin</code></td><td>Overview, usage, audit, planes</td></tr>
+      <tr><td><code>instructor</code></td><td>domain+app+infra (sin models propios)</td><td>reusa catalog/assessment</td><td><code>/instructor</code></td><td>Authoring, review, roster, insights</td></tr>
+      <tr><td><code>notifications</code></td><td>completa</td><td>notification, achievement_unlock</td><td><code>/notifications</code>, <code>/achievements</code></td><td>Inbox + logros</td></tr>
+      <tr><td><code>storage</code></td><td>ports + adapters</td><td>—</td><td>—</td><td>ObjectStorage (S3/local)</td></tr>
+      <tr><td><code>health</code></td><td>solo interface</td><td>—</td><td><code>/health*</code></td><td>Liveness / readiness</td></tr>
+      <tr><td><code>ops</code></td><td>solo interface</td><td>—</td><td>métricas</td><td>Gauges (cola, etc.)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Puertos típicos (Protocols)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Feature</th><th>Ports principales</th></tr></thead>
+    <tbody>
+      <tr><td>auth</td><td><code>UserRepository</code>, <code>TokenService</code>, <code>PasswordHasher</code>, <code>Clock</code>, reset repos</td></tr>
+      <tr><td>catalog</td><td><code>CourseRepository</code></td></tr>
+      <tr><td>enrollment</td><td><code>EnrollmentRepository</code>, <code>ProgressRepository</code>, <code>CohortRepository</code></td></tr>
+      <tr><td>evaluation</td><td><code>Activity/Submission/EvaluationRepository</code>, <code>PromptExecutor</code>, <code>PromptJudge</code>, <code>EvaluationQueue</code>, <code>QuotaPolicy</code>, <code>UsageRecorder</code></td></tr>
+      <tr><td>billing</td><td><code>Plan/Subscription/Checkout/WebhookEventRepository</code>, <code>EvaluationCounter</code></td></tr>
+      <tr><td>instructor</td><td><code>CourseWriter</code>, <code>ReviewReader</code>, <code>ScoreOverrideWriter</code>, <code>RosterReader</code>, <code>InsightsReader</code></td></tr>
+      <tr><td>storage</td><td><code>ObjectStorage</code></td></tr>
+      <tr><td>forum / certificates / admin / notifications</td><td>repos/readers específicos del bounded context</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ========== 3. DATABASE ========== -->
+<section>
+  <span class="eyebrow">3 · Base de datos</span>
+  <h2>PostgreSQL 17 · 7 schemas · 27 tablas</h2>
+  <p>Ownership alineado a bounded contexts. Sin ENUM nativos de Postgres: los enums viven como <code>StrEnum</code> en dominio y se persisten como <code>String</code>. Integridad cross-course con FKs compuestas (módulo/lección/actividad/foro/progreso no cruzan cursos).</p>
+
+  <figure>
+    <svg viewBox="0 0 940 560" role="img" aria-label="Mapa de schemas Postgres y tablas de ILIA.">
+      <g font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" fill="currentColor">
+        <!-- identity -->
+        <rect x="20" y="20" width="220" height="120" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="130" y="42" text-anchor="middle" font-weight="600">identity (2)</text>
+        <text x="36" y="68" font-family="IBM Plex Mono, monospace" font-size="11">app_user</text>
+        <text x="36" y="88" font-family="IBM Plex Mono, monospace" font-size="11">password_reset_token</text>
+        <text x="36" y="112" font-size="11" opacity=".7">auth</text>
+
+        <!-- catalog -->
+        <rect x="260" y="20" width="220" height="120" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="370" y="42" text-anchor="middle" font-weight="600">catalog (3)</text>
+        <text x="276" y="68" font-family="IBM Plex Mono, monospace" font-size="11">course</text>
+        <text x="276" y="88" font-family="IBM Plex Mono, monospace" font-size="11">course_module</text>
+        <text x="276" y="108" font-family="IBM Plex Mono, monospace" font-size="11">lesson</text>
+
+        <!-- learning -->
+        <rect x="500" y="20" width="220" height="140" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="610" y="42" text-anchor="middle" font-weight="600">learning (4)</text>
+        <text x="516" y="68" font-family="IBM Plex Mono, monospace" font-size="11">cohort</text>
+        <text x="516" y="88" font-family="IBM Plex Mono, monospace" font-size="11">enrollment</text>
+        <text x="516" y="108" font-family="IBM Plex Mono, monospace" font-size="11">lesson_progress</text>
+        <text x="516" y="128" font-family="IBM Plex Mono, monospace" font-size="11">certificate</text>
+
+        <!-- assessment -->
+        <rect x="20" y="170" width="280" height="180" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="160" y="192" text-anchor="middle" font-weight="600">assessment (7)</text>
+        <text x="36" y="218" font-family="IBM Plex Mono, monospace" font-size="11">rubric</text>
+        <text x="36" y="238" font-family="IBM Plex Mono, monospace" font-size="11">rubric_dimension</text>
+        <text x="36" y="258" font-family="IBM Plex Mono, monospace" font-size="11">activity</text>
+        <text x="36" y="278" font-family="IBM Plex Mono, monospace" font-size="11">submission</text>
+        <text x="36" y="298" font-family="IBM Plex Mono, monospace" font-size="11">model_output</text>
+        <text x="36" y="318" font-family="IBM Plex Mono, monospace" font-size="11">evaluation</text>
+        <text x="36" y="338" font-family="IBM Plex Mono, monospace" font-size="11">evaluation_score</text>
+
+        <!-- billing -->
+        <rect x="320" y="170" width="260" height="180" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="450" y="192" text-anchor="middle" font-weight="600">billing (6)</text>
+        <text x="336" y="218" font-family="IBM Plex Mono, monospace" font-size="11">plan</text>
+        <text x="336" y="238" font-family="IBM Plex Mono, monospace" font-size="11">subscription</text>
+        <text x="336" y="258" font-family="IBM Plex Mono, monospace" font-size="11">llm_usage</text>
+        <text x="336" y="278" font-family="IBM Plex Mono, monospace" font-size="11">checkout_session</text>
+        <text x="336" y="298" font-family="IBM Plex Mono, monospace" font-size="11">invoice</text>
+        <text x="336" y="318" font-family="IBM Plex Mono, monospace" font-size="11">webhook_event</text>
+
+        <!-- community -->
+        <rect x="600" y="170" width="240" height="140" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="720" y="192" text-anchor="middle" font-weight="600">community (4)</text>
+        <text x="616" y="218" font-family="IBM Plex Mono, monospace" font-size="11">forum_thread</text>
+        <text x="616" y="238" font-family="IBM Plex Mono, monospace" font-size="11">forum_post</text>
+        <text x="616" y="258" font-family="IBM Plex Mono, monospace" font-size="11">notification</text>
+        <text x="616" y="278" font-family="IBM Plex Mono, monospace" font-size="11">achievement_unlock</text>
+
+        <!-- audit -->
+        <rect x="600" y="330" width="240" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="720" y="360" text-anchor="middle" font-weight="600">audit (1)</text>
+        <text x="616" y="382" font-family="IBM Plex Mono, monospace" font-size="11">audit_log</text>
+
+        <!-- other stores -->
+        <rect x="20" y="380" width="280" height="70" rx="6" fill="none" stroke="currentColor" stroke-dasharray="5 3"/>
+        <text x="160" y="410" text-anchor="middle" font-weight="600">Redis 7 (efímero)</text>
+        <text x="160" y="430" text-anchor="middle" font-size="11" opacity=".75">cola evaluación · rate-limit auth</text>
+
+        <rect x="320" y="380" width="260" height="70" rx="6" fill="none" stroke="currentColor" stroke-dasharray="5 3"/>
+        <text x="450" y="410" text-anchor="middle" font-weight="600">RustFS / S3</text>
+        <text x="450" y="430" text-anchor="middle" font-size="11" opacity=".75">videos · slides · avatars (refs en columnas)</text>
+
+        <text x="20" y="490" font-size="11" opacity=".75">Total ORM: 27 tablas. Migraciones Alembic en apps/api/migrations/versions/.</text>
+        <text x="20" y="510" font-size="11" opacity=".75">Índices: ~14 Index() nombrados + ~27 index=True + 10 UniqueConstraint + 9 unique de columna ≈ 22 uniques.</text>
+        <text x="20" y="530" font-size="11" opacity=".75">CheckConstraints: 4 · FKs compuestas de integridad curso/módulo: 5.</text>
+      </g>
+    </svg>
+    <figcaption>Mapa de ownership. <code>llm_usage</code> vive en schema <code>billing</code> aunque el feature evaluation lo escribe (cuota/coste).</figcaption>
+  </figure>
+
+  <h3>ER simplificado (relaciones principales)</h3>
+  <figure>
+    <svg viewBox="0 0 940 420" role="img" aria-label="Diagrama entidad-relación simplificado de ILIA.">
+      <g font-family="IBM Plex Sans, system-ui, sans-serif" font-size="11" fill="currentColor">
+        <rect x="20" y="30" width="110" height="36" rx="4" fill="none" stroke="currentColor"/><text x="75" y="53" text-anchor="middle">app_user</text>
+        <rect x="200" y="30" width="110" height="36" rx="4" fill="none" stroke="currentColor"/><text x="255" y="53" text-anchor="middle">course</text>
+        <rect x="380" y="30" width="120" height="36" rx="4" fill="none" stroke="currentColor"/><text x="440" y="53" text-anchor="middle">course_module</text>
+        <rect x="560" y="30" width="100" height="36" rx="4" fill="none" stroke="currentColor"/><text x="610" y="53" text-anchor="middle">lesson</text>
+        <rect x="720" y="30" width="100" height="36" rx="4" fill="none" stroke="currentColor"/><text x="770" y="53" text-anchor="middle">activity</text>
+
+        <rect x="200" y="120" width="110" height="36" rx="4" fill="none" stroke="currentColor"/><text x="255" y="143" text-anchor="middle">enrollment</text>
+        <rect x="380" y="120" width="120" height="36" rx="4" fill="none" stroke="currentColor"/><text x="440" y="143" text-anchor="middle">lesson_progress</text>
+        <rect x="20" y="120" width="110" height="36" rx="4" fill="none" stroke="currentColor"/><text x="75" y="143" text-anchor="middle">cohort</text>
+        <rect x="560" y="120" width="100" height="36" rx="4" fill="none" stroke="currentColor"/><text x="610" y="143" text-anchor="middle">certificate</text>
+
+        <rect x="720" y="120" width="100" height="36" rx="4" fill="none" stroke="currentColor"/><text x="770" y="143" text-anchor="middle">rubric</text>
+        <rect x="720" y="200" width="130" height="36" rx="4" fill="none" stroke="currentColor"/><text x="785" y="223" text-anchor="middle">submission</text>
+        <rect x="560" y="200" width="120" height="36" rx="4" fill="none" stroke="currentColor"/><text x="620" y="223" text-anchor="middle">evaluation</text>
+        <rect x="380" y="200" width="140" height="36" rx="4" fill="none" stroke="currentColor"/><text x="450" y="223" text-anchor="middle">evaluation_score</text>
+        <rect x="200" y="200" width="120" height="36" rx="4" fill="none" stroke="currentColor"/><text x="260" y="223" text-anchor="middle">model_output</text>
+
+        <rect x="20" y="280" width="110" height="36" rx="4" fill="none" stroke="currentColor"/><text x="75" y="303" text-anchor="middle">plan</text>
+        <rect x="160" y="280" width="120" height="36" rx="4" fill="none" stroke="currentColor"/><text x="220" y="303" text-anchor="middle">subscription</text>
+        <rect x="320" y="280" width="130" height="36" rx="4" fill="none" stroke="currentColor"/><text x="385" y="303" text-anchor="middle">forum_thread</text>
+        <rect x="480" y="280" width="110" height="36" rx="4" fill="none" stroke="currentColor"/><text x="535" y="303" text-anchor="middle">forum_post</text>
+        <rect x="620" y="280" width="120" height="36" rx="4" fill="none" stroke="currentColor"/><text x="680" y="303" text-anchor="middle">notification</text>
+        <rect x="770" y="280" width="100" height="36" rx="4" fill="none" stroke="currentColor"/><text x="820" y="303" text-anchor="middle">audit_log</text>
+
+        <g stroke="currentColor" stroke-width="1.1" fill="none" opacity=".65">
+          <line x1="130" y1="48" x2="200" y2="48"/>
+          <line x1="310" y1="48" x2="380" y2="48"/>
+          <line x1="500" y1="48" x2="560" y2="48"/>
+          <line x1="660" y1="48" x2="720" y2="48"/>
+          <line x1="75" y1="66" x2="75" y2="120"/>
+          <path d="M75,48 V90 H255 V120"/>
+          <line x1="255" y1="66" x2="255" y2="120"/>
+          <line x1="310" y1="138" x2="380" y2="138"/>
+          <line x1="500" y1="138" x2="560" y2="138"/>
+          <line x1="770" y1="66" x2="770" y2="120"/>
+          <line x1="770" y1="156" x2="770" y2="200"/>
+          <line x1="720" y1="218" x2="680" y2="218"/>
+          <line x1="560" y1="218" x2="520" y2="218"/>
+          <line x1="380" y1="218" x2="320" y2="218"/>
+          <line x1="75" y1="316" x2="160" y2="316"/>
+          <path d="M75,156 V240 H220 V280"/>
+          <path d="M255,66 V100 H385 V280"/>
+          <line x1="450" y1="316" x2="480" y2="316"/>
+          <path d="M75,66 V250 H680 V280"/>
+          <path d="M75,66 V260 H820 V280"/>
+        </g>
+        <text x="20" y="360" font-size="11" opacity=".75">1 user → N enrollments / submissions / subscriptions / notifications / certificates.</text>
+        <text x="20" y="380" font-size="11" opacity=".75">course → modules → lessons; activity cuelga de module+course (FK compuesta) y de rubric.</text>
+        <text x="20" y="400" font-size="11" opacity=".75">submission 1:1 model_output y evaluation; evaluation 1:N evaluation_score por dimensión.</text>
+      </g>
+    </svg>
+  </figure>
+
+  <h3>Tablas, uniques e índices destacados</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Schema.tabla</th><th>PK / FKs clave</th><th>Uniques / índices importantes</th></tr></thead>
+    <tbody>
+      <tr><td><code>identity.app_user</code></td><td>id UUID</td><td><span class="pill ok">UQ</span> email · CK avatar (solo uno de key/ref)</td></tr>
+      <tr><td><code>identity.password_reset_token</code></td><td>user_id → app_user CASCADE</td><td>idx user_id</td></tr>
+      <tr><td><code>catalog.course</code></td><td>instructor_id → user RESTRICT</td><td><span class="pill ok">UQ</span> slug · idx parcial keyset published</td></tr>
+      <tr><td><code>catalog.course_module</code></td><td>course_id CASCADE</td><td><span class="pill ok">UQ</span> (id, course_id)</td></tr>
+      <tr><td><code>catalog.lesson</code></td><td>FK compuesta module+course</td><td><span class="pill ok">UQ</span> (id, course_id) · ix_lesson_module_course</td></tr>
+      <tr><td><code>learning.cohort</code></td><td>—</td><td><span class="pill ok">UQ</span> code</td></tr>
+      <tr><td><code>learning.enrollment</code></td><td>user, course, cohort</td><td><span class="pill ok">UQ</span> (user,course) · <span class="pill ok">UQ</span> (id,course)</td></tr>
+      <tr><td><code>learning.lesson_progress</code></td><td>FKs compuestas enrollment+course, lesson+course</td><td><span class="pill ok">UQ</span> (enrollment,lesson) · CK position≥0</td></tr>
+      <tr><td><code>learning.certificate</code></td><td>user, course</td><td><span class="pill ok">UQ</span> (user,course) · <span class="pill ok">UQ</span> code</td></tr>
+      <tr><td><code>assessment.rubric_dimension</code></td><td>rubric_id</td><td><span class="pill ok">UQ</span> (rubric_id, key)</td></tr>
+      <tr><td><code>assessment.activity</code></td><td>module+course, rubric RESTRICT</td><td>ix_activity_module_course · CK max_attempts&gt;0</td></tr>
+      <tr><td><code>assessment.submission</code></td><td>user, activity</td><td><span class="pill ok">UQ</span> (user,activity,attempt) · UQ parcial idempotency · idx unfinished · idx status+updated_at</td></tr>
+      <tr><td><code>assessment.model_output</code></td><td>submission_id</td><td><span class="pill ok">UQ</span> 1:1 submission</td></tr>
+      <tr><td><code>assessment.evaluation</code></td><td>submission_id</td><td><span class="pill ok">UQ</span> 1:1 submission</td></tr>
+      <tr><td><code>assessment.evaluation_score</code></td><td>evaluation_id</td><td><span class="pill ok">UQ</span> (evaluation_id, dimension_key)</td></tr>
+      <tr><td><code>billing.plan</code></td><td>code</td><td><span class="pill ok">UQ</span> code</td></tr>
+      <tr><td><code>billing.subscription</code></td><td>plan_code → plan.code</td><td><span class="pill ok">UQ</span> parcial: un activo por user</td></tr>
+      <tr><td><code>billing.checkout_session</code> / <code>invoice</code> / <code>webhook_event</code></td><td>FKs cruzadas</td><td>UQ receipt_number, provider_ref, idempotency_key</td></tr>
+      <tr><td><code>community.forum_thread</code></td><td>course + module+course + cohort</td><td>3 idxs de actividad / módulo</td></tr>
+      <tr><td><code>community.forum_post</code></td><td>thread CASCADE</td><td>idx thread_id</td></tr>
+      <tr><td><code>community.notification</code></td><td>user_id</td><td>ix (user_id, created_at)</td></tr>
+      <tr><td><code>community.achievement_unlock</code></td><td>user_id</td><td><span class="pill ok">UQ</span> (user_id, achievement_id)</td></tr>
+      <tr><td><code>audit.audit_log</code></td><td>actor_id SET NULL</td><td>idx action, occurred_at · append-only</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Enums de dominio (persistidos como string)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Enum</th><th>Valores</th></tr></thead>
+    <tbody>
+      <tr><td>Role</td><td>student, instructor, admin</td></tr>
+      <tr><td>Level / CourseStatus</td><td>beginner|intermediate|expert · draft|published|archived</td></tr>
+      <tr><td>LessonKind</td><td>video, slides, text, quiz</td></tr>
+      <tr><td>DimensionKind</td><td>prompt, result</td></tr>
+      <tr><td>SubmissionStatus</td><td>pending, running, scored, failed</td></tr>
+      <tr><td>CertificateStatus</td><td>valid, revoked</td></tr>
+      <tr><td>PlanCode</td><td>free, pro</td></tr>
+      <tr><td>Checkout / Invoice</td><td>pending|completed|cancelled|failed · open|paid|void</td></tr>
+      <tr><td>NotificationKind</td><td>achievement_unlocked, system, billing</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ========== 4. INFRA ========== -->
+<section>
+  <span class="eyebrow">4 · Topología de infraestructura</span>
+  <h2>Compose actual (mismo host) + satélites</h2>
+
+  <figure>
+    <svg viewBox="0 0 940 480" role="img" aria-label="Topología docker-compose: edge, web, api, postgres, redis, rustfs, Laravel y code-runner.">
+      <g font-family="IBM Plex Sans, system-ui, sans-serif" font-size="12" fill="currentColor">
+        <rect x="360" y="20" width="200" height="50" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="460" y="42" text-anchor="middle" font-weight="600">Cliente (browser)</text>
+        <text x="460" y="58" text-anchor="middle" font-size="11" opacity=".7">mismo origen · cookie httpOnly</text>
+
+        <rect x="320" y="110" width="280" height="56" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="460" y="135" text-anchor="middle" font-weight="600">edge · nginx</text>
+        <text x="460" y="153" text-anchor="middle" font-size="11" opacity=".75">único HTTP público · WEB_PORT→8080</text>
+
+        <rect x="80" y="220" width="200" height="60" rx="6" fill="none" stroke="currentColor"/>
+        <text x="180" y="246" text-anchor="middle" font-weight="600">web · Expo</text>
+        <text x="180" y="266" text-anchor="middle" font-size="11" opacity=".75">apps/mobile · sin BD</text>
+
+        <rect x="340" y="220" width="220" height="60" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+        <text x="450" y="246" text-anchor="middle" font-weight="600">api · FastAPI</text>
+        <text x="450" y="266" text-anchor="middle" font-size="11" opacity=".75">apps/api · :8000 interno</text>
+
+        <rect x="620" y="200" width="140" height="44" rx="5" fill="none" stroke="currentColor"/>
+        <text x="690" y="227" text-anchor="middle">migrate</text>
+        <rect x="780" y="200" width="140" height="44" rx="5" fill="none" stroke="currentColor"/>
+        <text x="850" y="227" text-anchor="middle">LLM ext.</text>
+
+        <rect x="60" y="340" width="160" height="56" rx="6" fill="none" stroke="currentColor"/>
+        <text x="140" y="364" text-anchor="middle" font-weight="600">Postgres 17</text>
+        <text x="140" y="382" text-anchor="middle" font-size="11" opacity=".75">27 tablas · 7 schemas</text>
+
+        <rect x="250" y="340" width="160" height="56" rx="6" fill="none" stroke="currentColor"/>
+        <text x="330" y="364" text-anchor="middle" font-weight="600">Redis 7</text>
+        <text x="330" y="382" text-anchor="middle" font-size="11" opacity=".75">cola + rate limit</text>
+
+        <rect x="440" y="340" width="160" height="56" rx="6" fill="none" stroke="currentColor"/>
+        <text x="520" y="364" text-anchor="middle" font-weight="600">RustFS S3</text>
+        <text x="520" y="382" text-anchor="middle" font-size="11" opacity=".75">:9000 firmado</text>
+
+        <rect x="640" y="320" width="140" height="50" rx="5" fill="none" stroke="currentColor" stroke-dasharray="4 3"/>
+        <text x="710" y="342" text-anchor="middle" font-weight="600">Laravel</text>
+        <text x="710" y="360" text-anchor="middle" font-size="10" opacity=".75">BD propia</text>
+        <rect x="800" y="320" width="120" height="50" rx="5" fill="none" stroke="currentColor" stroke-dasharray="4 3"/>
+        <text x="860" y="342" text-anchor="middle" font-weight="600">runner</text>
+        <text x="860" y="360" text-anchor="middle" font-size="10" opacity=".75">sin BD</text>
+
+        <g stroke="currentColor" stroke-width="1.4" fill="none">
+          <line x1="460" y1="70" x2="460" y2="108"/>
+          <path d="M400,166 V200 H180 V218"/>
+          <line x1="460" y1="166" x2="460" y2="218"/>
+          <path d="M450,280 V318 H140 V338"/>
+          <path d="M450,280 V310 H330 V338"/>
+          <path d="M450,280 V300 H520 V338"/>
+          <line x1="560" y1="250" x2="620" y2="222"/>
+          <line x1="560" y1="250" x2="780" y2="222" stroke="#b0620a" stroke-dasharray="5 3"/>
+          <path d="M520,250 H710 V318" stroke-dasharray="4 3"/>
+          <line x1="710" y1="370" x2="800" y2="345" stroke-dasharray="4 3"/>
+        </g>
+        <g font-family="IBM Plex Mono, monospace" font-size="10" opacity=".8">
+          <text x="470" y="95">/ y /api</text>
+          <text x="200" y="200">GET /</text>
+          <text x="470" y="200">/api/v1</text>
+          <text x="570" y="240" fill="#b0620a">cola async</text>
+          <text x="560" y="310">SSO ticket</text>
+        </g>
+      </g>
+    </svg>
+    <figcaption>Compose principal: <code>db</code>, <code>redis</code>, <code>rustfs</code>, <code>storage-init</code>, <code>migrate</code>, <code>api</code>, <code>web</code>, <code>edge</code>. Laravel + code-runner son satélites (práctica de código), no comparten el Postgres ILIA.</figcaption>
+  </figure>
+
+  <div class="grid2">
+    <div class="note">
+      <strong>Cómo navegar el código en la lección</strong>
+      <ul>
+        <li>Empieza en <code>apps/api/app/main.py</code> (quién inyecta qué).</li>
+        <li>Elige un feature, p. ej. <code>evaluation</code>: ports → use cases → sql_repository → router.</li>
+        <li>Mira <code>core/schemas.py</code> para ownership de tablas.</li>
+        <li>Sigue una request: cookie auth → enrollment → lab submit → Redis queue → LLM → evaluation.</li>
+      </ul>
+    </div>
+    <div class="note">
+      <strong>Frases útiles para OOD</strong>
+      <ul>
+        <li>«El dominio define el contrato; la infra lo cumple.»</li>
+        <li>«Un feature = un vertical slice, no una capa global.»</li>
+        <li>«Schema Postgres = bounded context de datos.»</li>
+        <li>«FK compuesta = integridad de agregado curso.»</li>
+        <li>«Composition root único evita acoplamiento entre features.»</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Referencias en el repo</span>
+  <div class="tbl"><table>
+    <thead><tr><th>Qué</th><th>Dónde</th></tr></thead>
+    <tbody>
+      <tr><td>Frontend features + rutas</td><td><code>apps/mobile/src/features/*</code> · <code>apps/mobile/src/app/*</code></td></tr>
+      <tr><td>HTTP client frontend</td><td><code>apps/mobile/src/core/api/http-client.ts</code></td></tr>
+      <tr><td>Ownership de tablas API</td><td><code>apps/api/app/core/schemas.py</code></td></tr>
+      <tr><td>Composition root API</td><td><code>apps/api/app/main.py</code></td></tr>
+      <tr><td>Features API</td><td><code>apps/api/app/features/*</code></td></tr>
+      <tr><td>Migraciones API</td><td><code>apps/api/migrations/versions/</code></td></tr>
+      <tr><td>Laravel práctica + SSO</td><td><code>apps/entregas-codigo-victor/</code> · <code>routes/web.php</code></td></tr>
+      <tr><td>Sandbox runner</td><td><code>apps/code-runner/server.py</code></td></tr>
+      <tr><td>Compose</td><td><code>docker-compose.yml</code> (+ <code>compose.runner.yml</code>)</td></tr>
+      <tr><td>Arquitectura física V1 (lab)</td><td><code>docs/arquitectura/arquitectura-v1.html</code></td></tr>
+    </tbody>
+  </table></div>
+  <p class="meta">PDF regenerable: abrir este HTML → Imprimir → Guardar como PDF (A4). CSS de impresión ya incluido.</p>
+</section>
+</main>
+</body>
+</html>

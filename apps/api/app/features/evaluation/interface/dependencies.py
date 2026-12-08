@@ -37,7 +37,7 @@ from app.features.evaluation.infrastructure.memory_repository import (
     InMemoryUsageRecorder,
     UnlimitedQuota,
 )
-from app.features.evaluation.infrastructure.queue import InProcessEvaluationQueue
+from app.features.evaluation.infrastructure.redis_queue import build_evaluation_queue
 from app.features.evaluation.infrastructure.sql_repository import (
     SqlAlchemyActivityRepository,
     SqlAlchemyEvaluationRepository,
@@ -114,7 +114,7 @@ def build_evaluation_container(
         # the other's container.
         "quota": UnlimitedQuota(),
         "run": run,
-        "queue": InProcessEvaluationQueue(run.execute),
+        "queue": build_evaluation_queue(settings, run.execute),
         # What `/health/ready` reports. The name evaluation actually selected,
         # not the raw env string — whitespace is the stub.
         "llm": llm_name,

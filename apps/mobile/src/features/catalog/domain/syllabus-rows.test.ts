@@ -71,11 +71,11 @@ describe('syllabusRows', () => {
 });
 
 describe('courseAdvance', () => {
-  it('counts lessons done out of the lessons in the syllabus, with the next one by number', () => {
+  it('counts lessons and practices when the syllabus has a taller', () => {
     expect(courseAdvance(modules, ['l1', 'l2'], [], true)).toEqual({
       done: 2,
-      total: 4,
-      percentage: 50,
+      total: 5,
+      percentage: 40,
       next: { id: 'l3', kind: 'lesson', title: 'Lección l3', number: 3 },
     });
   });
@@ -86,6 +86,16 @@ describe('courseAdvance', () => {
 
   it('has no next item when everything is done', () => {
     expect(courseAdvance(modules, ['l1', 'l2', 'l3', 'l4'], ['a1'], true).next).toBeUndefined();
+  });
+
+  it('counts only lessons when there is no practice', () => {
+    const lessonsOnly = [moduleFixture('m1', 1, [['l1'], ['l2']])];
+    expect(courseAdvance(lessonsOnly, ['l1'], [], true)).toEqual({
+      done: 1,
+      total: 2,
+      percentage: 50,
+      next: { id: 'l2', kind: 'lesson', title: 'Lección l2', number: 2 },
+    });
   });
 
   it('is zero for an empty syllabus', () => {

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CodePracticeController as Practice;
+use App\Http\Controllers\CodeSandboxController as Sandbox;
 use App\Http\Controllers\AccesoIliaController;
 use App\Http\Controllers\NormalizacionEntregaController;
 use App\Http\Controllers\ReporteEntregasController;
@@ -21,10 +22,22 @@ Route::middleware('auth')->group(function () {
     Route::get('/instructor/tareas/nueva', [Practice::class, 'newExercise'])->name('module.task.create');
     Route::get('/tareas/{id}', [Practice::class, 'exercise'])->whereNumber('id')->name('module.exercise');
     Route::post('/tareas', [Practice::class, 'createExercise'])->name('module.exercises');
+    Route::get('/tareas/{id}/intentos/{submissionId}', [Practice::class, 'studentAttempt'])
+        ->whereNumber('id')->whereNumber('submissionId')->name('module.student.attempt');
+    Route::post('/instructor/tareas/{id}/intentos', [Practice::class, 'updateAttemptLimit'])
+        ->whereNumber('id')->name('module.attempts.limit');
     Route::get('/instructor/tareas/{id}', [Practice::class, 'instructorExercise'])
         ->whereNumber('id')->name('module.instructor.exercise');
     Route::get('/entregas/{id}', [Practice::class, 'review'])->whereNumber('id')->name('module.review');
     Route::post('/api/practica/entregas-codigo', [Practice::class, 'store'])->name('module.submit');
+    Route::post('/api/practica/tareas/{id}/ejecutar', [Sandbox::class, 'run'])->whereNumber('id')->middleware('throttle:20,1');
+    Route::post('/api/practica/tareas/{id}/archivo', [Sandbox::class, 'upload'])->whereNumber('id')->middleware('throttle:20,1');
+    Route::post('/api/practica/entregas/{id}/explicacion', [Sandbox::class, 'explain'])->whereNumber('id');
+    Route::post('/api/practica/entregas/{id}/etiqueta', [Sandbox::class, 'label'])->whereNumber('id');
+    Route::post('/api/practica/entregas/{id}/asistente', [Sandbox::class, 'assist'])->whereNumber('id');
+    Route::post('/api/practica/entregas/{id}/nota-ia', [Sandbox::class, 'override'])->whereNumber('id');
+    Route::post('/api/practica/entregas/{id}/nota', [Sandbox::class, 'grade'])->whereNumber('id');
+    Route::get('/api/practica/ia/metricas', [Sandbox::class, 'metrics']);
 });
 
 // Práctica individual 2.3: traducción de dos orígenes al contrato de entregas.

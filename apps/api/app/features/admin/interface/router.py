@@ -9,10 +9,12 @@ from pydantic import BaseModel, Field
 
 from app.features.admin.application.use_cases import (
     ChangeUserRole,
+    GetLlmSpendAlert,
     GetOverview,
     GetUsageReport,
     ListAuditLog,
     ListUsers,
+    UpdatePlan,
 )
 from app.features.admin.domain.entities import (
     AuditEntry,
@@ -20,6 +22,7 @@ from app.features.admin.domain.entities import (
     UsageByUser,
     UsageTotals,
 )
+from app.core.config import get_app_settings
 from app.features.admin.interface.dependencies import (
     AuditDep,
     DirectoryDep,
@@ -27,7 +30,11 @@ from app.features.admin.interface.dependencies import (
     PricingDep,
 )
 from app.features.auth.domain.entities import Role, User
-from app.features.auth.interface.dependencies import require_role
+from app.features.auth.interface.dependencies import ClockDep, require_role
+from app.features.billing.domain.ports import PlanPatch
+from app.features.billing.interface.dependencies import PlansDep
+from app.features.billing.interface.router import PlanResponse
+from app.features.catalog.domain.entities import Level
 from app.features.enrollment.application.use_cases import CreateCohort, ListCohorts
 from app.features.enrollment.domain.entities import Cohort
 from app.features.enrollment.interface.dependencies import CohortsDep
@@ -311,3 +318,76 @@ async def create_cohort(
 async def list_cohorts(admin: Admin, cohorts: CohortsDep) -> CohortListResponse:
     items = await ListCohorts(cohorts=cohorts).execute()
     return CohortListResponse(items=[CohortResponse.from_entity(item) for item in items])
+
+
+class UpdatePlanRequest(BaseModel):
+    price_cents: int | None = None
+    monthly_evaluations: int | None = None
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    description: str | None = None
+    can_issue_certificates: bool | None = None
+    can_post_in_forum: bool | None = None
+    allowed_levels: list[Level] | None = None
+
+
+@router.patch("/plans/{code}", response_model=PlanResponse)
+async def update_plan(
+    code: str,
+    payload: UpdatePlanRequest,
+    request: Request,
+    admin: Admin,
+    plans: PlansDep,
+    audit: AuditDep,
+    clock: ClockDep,
+) -> PlanResponse:
+    """Adjust plan quotas and pricing without redeploying (PRD §11)."""
+    fields = payload.model_fields_set
+    patch = PlanPatch(
+        price_cents=payload.price_cents if "price_cents" in fields else ...,
+        monthly_evaluations=(
+            payload.monthly_evaluations if "monthly_evaluations" in fields else ...
+        ),
+        name=payload.name if "name" in fields else ...,
+        description=payload.description if "description" in fields else ...,
+        can_issue_certificates=(
+            payload.can_issue_certificates if "can_issue_certificates" in fields else ...
+        ),
+        can_post_in_forum=payload.can_post_in_forum if "can_post_in_forum" in fields else ...,
+        allowed_levels=(
+            frozenset(payload.allowed_levels) if "allowed_levels" in fields else ...
+        ),
+    )
+    plan = await UpdatePlan(plans=plans, audit=audit, clock=clock).execute(
+        admin=admin, code=code, patch=patch
+    )
+    return PlanResponse.from_entity(plan)
+
+
+class LlmSpendAlertResponse(BaseModel):
+    threshold: float
+    estimated_cost: float
+    prices_configured: bool
+    triggered: bool
+    message: str
+
+
+@router.get("/alerts/llm-spend", response_model=LlmSpendAlertResponse)
+async def llm_spend_alert(
+    request: Request,
+    admin: Admin,
+    metrics: MetricsDep,
+    pricing: PricingDep,
+    days: Annotated[int, Query(ge=1, le=365)] = 30,
+) -> LlmSpendAlertResponse:
+    settings = get_app_settings(request)
+    since = datetime.now(UTC) - timedelta(days=days)
+    alert = await GetLlmSpendAlert(metrics=metrics, pricing=pricing).execute(
+        since=since, threshold_usd=settings.llm_spend_alert_usd
+    )
+    return LlmSpendAlertResponse(
+        threshold=alert.threshold,
+        estimated_cost=alert.estimated_cost,
+        prices_configured=alert.prices_configured,
+        triggered=alert.triggered,
+        message=alert.message,
+    )

@@ -1,10 +1,15 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { billingRepository, type BillingRepository } from '@/features/billing/data/billing-repository';
+import {
+  billingRepository,
+  type BillingRepository,
+  type CheckoutSession,
+} from '@/features/billing/data/billing-repository';
 
 export const billingKeys = {
   plans: ['billing', 'plans'] as const,
   me: ['billing', 'me'] as const,
+  invoices: ['billing', 'invoices'] as const,
 };
 
 /** Public: shown to someone deciding whether to sign up. */
@@ -15,7 +20,12 @@ export function usePlans(repository: BillingRepository = billingRepository) {
     retry: false,
   });
 
-  return { plans: query.data ?? [], isLoading: query.isLoading, error: query.error };
+  return {
+    plans: query.data ?? [],
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
 }
 
 /**
@@ -43,4 +53,49 @@ export function useEntitlements(
   });
 
   return { entitlements: query.data ?? null, isLoading: query.isLoading };
+}
+
+/** Receipts from simulated (or future real) checkout. */
+export function useInvoices(
+  { enabled = true }: { enabled?: boolean } = {},
+  repository: BillingRepository = billingRepository,
+) {
+  const query = useQuery({
+    queryKey: billingKeys.invoices,
+    queryFn: () => repository.listInvoices(),
+    enabled,
+    retry: false,
+  });
+
+  return {
+    invoices: query.data ?? [],
+    isLoading: query.isLoading,
+    refetch: query.refetch,
+  };
+}
+
+/** Simulated upgrade flow (Stripe stand-in). */
+export function useSimulatedCheckout(repository: BillingRepository = billingRepository) {
+  const queryClient = useQueryClient();
+
+  const start = useMutation({
+    mutationFn: (planCode: string) => repository.startCheckout(planCode),
+  });
+
+  const confirm = useMutation({
+    mutationFn: (sessionId: string) => repository.confirmCheckout(sessionId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: billingKeys.me });
+      await queryClient.invalidateQueries({ queryKey: billingKeys.invoices });
+    },
+  });
+
+  return {
+    startCheckout: start.mutateAsync,
+    confirmCheckout: confirm.mutateAsync,
+    isBusy: start.isPending || confirm.isPending,
+    checkoutError: start.error ?? confirm.error,
+    lastSession: start.data as CheckoutSession | undefined,
+    lastConfirm: confirm.data,
+  };
 }

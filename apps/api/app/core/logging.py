@@ -6,9 +6,11 @@ import sys
 import structlog
 
 from app.core.config import Settings
+from app.core.sentry import configure_sentry
 
 
 def configure_logging(settings: Settings) -> None:
+    configure_sentry(settings)
     logging.basicConfig(
         format="%(message)s",
         stream=sys.stdout,

@@ -1,3 +1,4 @@
+import { practiceHref } from '@/features/catalog/domain/course-category';
 import {
   nextOpenSyllabusItem,
   type Module,
@@ -35,6 +36,7 @@ export function resumeTargetForCourse(
   instructorName: string,
   modules: readonly Module[],
   progress: CourseProgress,
+  courseId?: string,
 ): ResumeTarget {
   const open = nextOpenSyllabusItem(
     [...modules],
@@ -44,11 +46,10 @@ export function resumeTargetForCourse(
 
   const href =
     open?.kind === 'activity'
-      ? `/lab/${open.id}`
+      ? practiceHref({ id: courseId ?? '', slug: courseSlug }, open.id)
       : open
         ? `/catalog/${courseSlug}/lessons/${open.id}`
         : `/catalog/${courseSlug}`;
-
   const moduleForOpen = open
     ? modules.find(
         (module) =>

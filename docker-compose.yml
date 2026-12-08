@@ -6,10 +6,9 @@
 # on RustFS (S3 API) on a separate published port — signed URLs do not need
 # the session cookie.
 #
-# Not a production topology for a municipality: there is one API container,
-# the evaluation queue lives inside it, and the rate limiter counts in its
-# memory. Scaling past one replica needs the shared-store decision
-# (TRD §5.2) first — `docs/` says so, and so does `apps/api/README.md`.
+# Redis backs the evaluation queue and auth rate limiter when ILIA_REDIS_URL is
+# set, so more than one `api` replica can share work and throttling. The default
+# compose stack still runs a single API container; scale `api` when you need it.
 #
 # What it does give: the same images CI builds, the migrations applied
 # before anything serves, S3-compatible object storage instead of local
@@ -85,6 +84,15 @@ services:
         condition: service_healthy
     restart: 'no'
 
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
   api:
     build:
       context: ./apps/api
@@ -93,6 +101,7 @@ services:
       # `production` once the edge terminates HTTPS.
       ILIA_ENVIRONMENT: ${ILIA_ENVIRONMENT:-staging}
       ILIA_DATABASE_URL: ${ILIA_DATABASE_URL:?set ILIA_DATABASE_URL}
+      ILIA_REDIS_URL: ${ILIA_REDIS_URL:-redis://redis:6379/0}
       ILIA_JWT_SECRET: ${ILIA_JWT_SECRET:?set ILIA_JWT_SECRET}
       ILIA_CORS_ORIGINS: ${ILIA_CORS_ORIGINS:?set ILIA_CORS_ORIGINS}
       ILIA_COOKIE_SECURE: ${ILIA_COOKIE_SECURE:-false}
@@ -120,11 +129,15 @@ services:
       ILIA_STORAGE_SECRET_KEY: ${ILIA_STORAGE_SECRET_KEY:?set ILIA_STORAGE_SECRET_KEY}
       # Must be reachable from the teacher's browser (signed PUT/GET).
       ILIA_STORAGE_ENDPOINT: ${ILIA_STORAGE_ENDPOINT:?set ILIA_STORAGE_ENDPOINT}
+      # Shared with Laravel code module (SSO ticket exchange). Empty disables handoff.
+      ILIA_CODE_MODULE_SHARED_SECRET: ${ILIA_CODE_MODULE_SHARED_SECRET:-}
     # Not published: the edge is the only public HTTP entry for the app.
     expose:
       - '8000'
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
@@ -145,6 +158,9 @@ services:
         EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:?set EXPO_PUBLIC_API_URL}
         # Public origin used by native certificate QR/share links.
         EXPO_PUBLIC_WEB_URL: ${EXPO_PUBLIC_WEB_URL:?set EXPO_PUBLIC_WEB_URL}
+        # Code module SSO (baked at build). AUTH_MODE=ilia shows the official button.
+        EXPO_PUBLIC_CODE_MODULE_URL: ${EXPO_PUBLIC_CODE_MODULE_URL:-}
+        EXPO_PUBLIC_CODE_MODULE_AUTH_MODE: ${EXPO_PUBLIC_CODE_MODULE_AUTH_MODE:-}
     expose:
       - '80'
     depends_on:

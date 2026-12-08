@@ -14,15 +14,17 @@ import structlog
 from fastapi import Request
 
 from app.core.config import Settings
-from app.core.rate_limit import SlidingWindowLimiter
+from app.core.rate_limit import RateLimiter, build_sliding_window_limiter
 
 logger = structlog.get_logger()
 
 
-def build_auth_limiter(settings: Settings) -> SlidingWindowLimiter:
-    return SlidingWindowLimiter(
+def build_auth_limiter(settings: Settings) -> RateLimiter:
+    return build_sliding_window_limiter(
+        settings,
         limit=settings.auth_rate_limit_attempts,
         window_seconds=float(settings.auth_rate_limit_window_seconds),
+        key_prefix="ilia:rl:auth",
     )
 
 
@@ -43,7 +45,7 @@ def client_key(request: Request) -> str:
 
 def enforce(request: Request, *, action: str) -> None:
     """Count this attempt against the caller's budget."""
-    limiter: SlidingWindowLimiter = request.app.state.auth["limiter"]
+    limiter: RateLimiter = request.app.state.auth["limiter"]
     key = f"{action}:{client_key(request)}"
 
     try:
@@ -61,5 +63,5 @@ def forget(request: Request, *, action: str) -> None:
     Someone who mistyped their password four times and then got it right should
     not spend the next five minutes one attempt from a lockout.
     """
-    limiter: SlidingWindowLimiter = request.app.state.auth["limiter"]
+    limiter: RateLimiter = request.app.state.auth["limiter"]
     limiter.reset(f"{action}:{client_key(request)}")

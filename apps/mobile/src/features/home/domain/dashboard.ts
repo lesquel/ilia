@@ -6,6 +6,7 @@
  */
 
 import { firstGivenName } from '@/features/auth/domain/app-location';
+import { practiceHref } from '@/features/catalog/domain/course-category';
 import { nextOpenSyllabusItem, type Module } from '@/features/catalog/domain/entities';
 import type { Certificate } from '@/features/certificates/domain/entities';
 import { hasStarted, type EnrolledCourse } from '@/features/enrollment/domain/entities';
@@ -63,7 +64,7 @@ export function heroFor(enrolled: EnrolledCourse, modules: readonly Module[] | n
 
   const primaryHref = isActivity
     ? open
-      ? `/lab/${open.id}`
+      ? practiceHref(course, open.id)
       : syllabusHref
     : lessonId
       ? `/catalog/${course.slug}/lessons/${lessonId}`

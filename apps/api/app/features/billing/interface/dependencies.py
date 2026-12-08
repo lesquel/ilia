@@ -10,8 +10,10 @@ from app.features.billing.application.use_cases import GetEntitlements
 from app.features.billing.domain.entities import Entitlements
 from app.features.billing.domain.ports import PlanRepository
 from app.features.billing.infrastructure.sql_repository import (
+    SqlAlchemyCheckoutRepository,
     SqlAlchemyPlanRepository,
     SqlAlchemySubscriptionRepository,
+    SqlAlchemyWebhookEventRepository,
     SqlEvaluationCounter,
 )
 
@@ -30,6 +32,8 @@ def build_billing_container(
         "plans": SqlAlchemyPlanRepository(database),
         "subscriptions": SqlAlchemySubscriptionRepository(database),
         "counter": SqlEvaluationCounter(database),
+        "checkout": SqlAlchemyCheckoutRepository(database),
+        "webhooks": SqlAlchemyWebhookEventRepository(database),
     }
 
 
