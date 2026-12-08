@@ -45,6 +45,14 @@ export interface UsageReport {
   byUser: UsageByUser[];
 }
 
+export interface LlmSpendAlert {
+  threshold: number;
+  estimatedCost: number;
+  pricesConfigured: boolean;
+  triggered: boolean;
+  message: string;
+}
+
 export interface ManagedUser {
   id: string;
   email: string;
@@ -141,6 +149,7 @@ export const ACTION_LABELS: Record<string, string> = {
   certificate_revoked: 'Certificado revocado',
   course_published: 'Curso publicado',
   course_unpublished: 'Curso retirado',
+  plan_updated: 'Plan actualizado',
 };
 
 /** Thousands separators, because seven-digit token counts are unreadable raw. */

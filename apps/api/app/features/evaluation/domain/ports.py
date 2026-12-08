@@ -192,3 +192,7 @@ class EvaluationQueue(Protocol):
     async def enqueue(self, submission_id: UUID) -> None:
         """Hand a submission off to be evaluated out of band."""
         ...
+
+    async def pending_count(self) -> int:
+        """Jobs waiting in the broker, for metrics. Zero when in-process."""
+        ...

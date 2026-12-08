@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -28,6 +28,12 @@ import {
   emptyCatalogMessage,
   type Level,
 } from '@/features/catalog/domain/entities';
+import {
+  COURSE_CATEGORIES,
+  COURSE_CATEGORY_LABELS,
+  matchesCourseCategory,
+  type CourseCategory,
+} from '@/features/catalog/domain/course-category';
 
 import { CatalogScreenSkeleton } from './catalog-screen-skeleton';
 import { CourseCard } from './course-card';
@@ -48,6 +54,7 @@ export function CatalogScreen({ progressBySlug, enrolments }: CatalogScreenProps
   const { width } = useWindowDimensions();
 
   const [level, setLevel] = useState<Level | undefined>();
+  const [category, setCategory] = useState<CourseCategory | undefined>();
   const [onlyInProgress, setOnlyInProgress] = useState(false);
   const [search, setSearch] = useState('');
   const [submittedSearch, setSubmittedSearch] = useState('');
@@ -70,7 +77,16 @@ export function CatalogScreen({ progressBySlug, enrolments }: CatalogScreenProps
     [enrolments, submittedSearch],
   );
   const showInProgress = onlyInProgress && inProgress.length > 0;
-  const listed = showInProgress ? inProgressMatches : coursesAlongPath;
+  const listed = useMemo(() => {
+    const base = showInProgress ? inProgressMatches : coursesAlongPath;
+    return base.filter((course) => matchesCourseCategory(course, category));
+  }, [showInProgress, inProgressMatches, coursesAlongPath, category]);
+
+  // Categoría es filtro de UI: si la página actual no trae coincidencias, pide más.
+  useEffect(() => {
+    if (!category || showInProgress || isLoading || isLoadingMore || !hasMore) return;
+    if (listed.length === 0) void loadMore();
+  }, [category, showInProgress, isLoading, isLoadingMore, hasMore, listed.length, loadMore]);
 
   // Same breakpoints as the mockup's container queries: one column on a phone,
   // two on a tablet, three on a desktop.
@@ -122,14 +138,13 @@ export function CatalogScreen({ progressBySlug, enrolments }: CatalogScreenProps
         />
       </View>
 
-      {/* Category chips from mockup #4 are not wired: the API exposes level, query
-          and cursor only — no category field in ORM or catalog router. */}
       <View style={styles.filters}>
         <FilterChip
           label="Todos"
-          active={level === undefined && !showInProgress}
+          active={level === undefined && category === undefined && !showInProgress}
           onPress={() => {
             setLevel(undefined);
+            setCategory(undefined);
             setOnlyInProgress(false);
           }}
         />
@@ -139,10 +154,23 @@ export function CatalogScreen({ progressBySlug, enrolments }: CatalogScreenProps
             active={showInProgress}
             onPress={() => {
               setLevel(undefined);
+              setCategory(undefined);
               setOnlyInProgress(!showInProgress);
             }}
           />
         ) : null}
+        <View style={[styles.chipRule, { backgroundColor: theme.colors.divider }]} />
+        {COURSE_CATEGORIES.map((option) => (
+          <FilterChip
+            key={option}
+            label={COURSE_CATEGORY_LABELS[option]}
+            active={!showInProgress && category === option}
+            onPress={() => {
+              setOnlyInProgress(false);
+              setCategory(category === option ? undefined : option);
+            }}
+          />
+        ))}
         <View style={[styles.chipRule, { backgroundColor: theme.colors.divider }]} />
         {LEVELS.map((option) => (
           <FilterChip
@@ -155,14 +183,10 @@ export function CatalogScreen({ progressBySlug, enrolments }: CatalogScreenProps
             }}
           />
         ))}
-        {showInProgress ? (
+        {isLoading && !showInProgress ? null : (
           <Text style={[styles.count, { color: theme.colors.neutral[600] }]}>
             {listed.length} {listed.length === 1 ? 'curso' : 'cursos'}
-          </Text>
-        ) : isLoading ? null : (
-          <Text style={[styles.count, { color: theme.colors.neutral[600] }]}>
-            {courses.length} {courses.length === 1 ? 'curso' : 'cursos'}
-            {hasMore ? ' o más' : ''}
+            {!showInProgress && hasMore ? ' · hay más' : ''}
           </Text>
         )}
       </View>
@@ -208,20 +232,46 @@ export function CatalogScreen({ progressBySlug, enrolments }: CatalogScreenProps
         ) : isLoading ? (
           <CatalogScreenSkeleton columns={columns} cardMaxWidth={cardMaxWidth} gap={GRID_GAP} />
         ) : (
-          <EmptyState {...emptyCatalogMessage(filters)} />
+          <EmptyState {...emptyCatalogMessage({ ...filters, category })} />
         )
       }
       ListFooterComponent={
-        isLoadingMore && !showInProgress ? (
-          // The next page draws as the cards it brings, one row of them.
-          <CatalogScreenSkeleton
-            columns={columns}
-            cardMaxWidth={cardMaxWidth}
-            gap={GRID_GAP}
-            rows={1}
-            label="Cargando más cursos"
-          />
-        ) : null
+        showInProgress ? null : (
+          <View style={styles.pager}>
+            {isLoadingMore ? (
+              <CatalogScreenSkeleton
+                columns={columns}
+                cardMaxWidth={cardMaxWidth}
+                gap={GRID_GAP}
+                rows={1}
+                label="Cargando más cursos"
+              />
+            ) : hasMore ? (
+              <Pressable
+                onPress={() => void loadMore()}
+                accessibilityRole="button"
+                accessibilityLabel="Cargar más cursos"
+                style={({ pressed }) => [
+                  styles.pagerButton,
+                  {
+                    backgroundColor: theme.colors.surface,
+                    borderColor: theme.colors.divider,
+                    borderRadius: theme.radius.md,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.pagerLabel, { color: theme.colors.ink }]}>
+                  Cargar más cursos
+                </Text>
+              </Pressable>
+            ) : courses.length > 0 ? (
+              <Text style={[styles.pagerDone, { color: theme.colors.neutral[600] }]}>
+                Fin del catálogo · {listed.length} visibles
+              </Text>
+            ) : null}
+          </View>
+        )
       }
       onEndReachedThreshold={0.5}
       onEndReached={() => {
@@ -339,6 +389,26 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     marginVertical: 4,
     marginHorizontal: 4,
+  },
+  pager: {
+    marginTop: 8,
+    marginBottom: 24,
+    alignItems: 'center',
+    gap: 8,
+  },
+  pagerButton: {
+    borderWidth: 1,
+    minHeight: 44,
+    paddingHorizontal: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  pagerLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  pagerDone: {
+    fontSize: 13,
   },
   column: {
     gap: GRID_GAP,

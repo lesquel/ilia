@@ -18,10 +18,12 @@ export const instructorKeys = {
 
 export function useAuthoredCourses(
   repository: InstructorRepository = instructorRepository,
+  options: { enabled?: boolean } = {},
 ) {
   const query = useQuery({
     queryKey: instructorKeys.courses,
     queryFn: () => repository.courses(),
+    enabled: options.enabled ?? true,
     // A 403 for a student would fail identically forever.
     retry: false,
   });

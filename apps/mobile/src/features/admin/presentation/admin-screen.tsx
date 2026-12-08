@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react-native';
-import { Award, Cpu, LayoutDashboard, ScrollText, Ticket, Users } from 'lucide-react-native';
+import { Award, Cpu, CreditCard, LayoutDashboard, ScrollText, Ticket, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -12,6 +12,7 @@ import { AdminScreenSkeleton } from '@/features/admin/presentation/admin-screen-
 import { AuditPanel } from '@/features/admin/presentation/audit-panel';
 import { CohortPanel } from '@/features/admin/presentation/cohort-panel';
 import { OverviewPanel } from '@/features/admin/presentation/overview-panel';
+import { PlansPanel } from '@/features/admin/presentation/plans-panel';
 import { Card } from '@/features/admin/presentation/ui';
 import { UsagePanel } from '@/features/admin/presentation/usage-panel';
 import { UsersPanel } from '@/features/admin/presentation/users-panel';
@@ -114,18 +115,20 @@ export function AdminScreen() {
         </Card>
       ) : null}
       {activeTab === 'usage' ? <UsagePanel /> : null}
+      {activeTab === 'plans' ? <PlansPanel /> : null}
       {activeTab === 'audit' ? <AuditPanel /> : null}
     </ScrollView>
   );
 }
 
-type AdminTab = 'overview' | 'users' | 'cohorts' | 'certificates' | 'usage' | 'audit';
+type AdminTab = 'overview' | 'users' | 'cohorts' | 'certificates' | 'usage' | 'plans' | 'audit';
 const ADMIN_TABS: { id: AdminTab; label: string; glyph: LucideIcon }[] = [
   { id: 'overview', label: 'Resumen', glyph: LayoutDashboard },
   { id: 'users', label: 'Usuarios y roles', glyph: Users },
   { id: 'cohorts', label: 'Cohortes', glyph: Ticket },
   { id: 'certificates', label: 'Certificados', glyph: Award },
   { id: 'usage', label: 'LLM y uso', glyph: Cpu },
+  { id: 'plans', label: 'Planes', glyph: CreditCard },
   { id: 'audit', label: 'Auditoría', glyph: ScrollText },
 ];
 

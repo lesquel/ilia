@@ -100,6 +100,7 @@ export function isImmersivePath(pathname: string): boolean {
   const [root, second, third] = normalizePath(pathname).split('/').filter(Boolean);
   if (root === 'catalog') return third === 'lessons';
   if (root === 'lab') return Boolean(second) && second !== 'submissions' && second !== 'compare';
+  if (root === 'codigo') return true;
   return false;
 }
 
@@ -205,6 +206,13 @@ export function resolveAppLocation(pathname: string, names: AppLocationNames = {
       crumbs.push({ label: 'Laboratorio', href: path });
     }
     return locationOf('my-courses', 'Laboratorio', crumbs);
+  }
+
+  if (root === 'codigo') {
+    return locationOf('my-courses', 'Laboratorio de código', [
+      { label: 'Mis cursos', href: '/my-courses' },
+      { label: 'Laboratorio de código', href: '/codigo' },
+    ]);
   }
 
   if (root === 'recetario') {

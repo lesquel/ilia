@@ -6,6 +6,7 @@
     "voice": "python ../cursos/introduccion-ia-docentes/generate_voice.py",
     "render": "node src/render-intro.mjs",
     "voice:module": "python ../cursos/introduccion-ia-docentes/generate_module_voices.py",
+    "voice:eleven": "python eleven_voice.py",
     "render:module": "node src/render-module.mjs",
     "produce": "npm run voice && npm run render"
   },

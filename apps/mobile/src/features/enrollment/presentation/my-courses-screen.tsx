@@ -17,6 +17,7 @@ import {
   SectionHeading,
   Tag,
 } from '@/core/ui/surface';
+import { practiceHref } from '@/features/catalog/domain/course-category';
 import {
   LEVEL_LABELS,
   isSyllabusFinished,
@@ -167,7 +168,7 @@ function EnrolledCourseCard({
 
   const courseHref = (
     pendingPractice
-      ? `/lab/${pendingPractice.id}`
+      ? practiceHref(course, pendingPractice.id)
       : progress.nextLesson
         ? `/catalog/${course.slug}/lessons/${progress.nextLesson.lessonId}`
         : `/catalog/${course.slug}`

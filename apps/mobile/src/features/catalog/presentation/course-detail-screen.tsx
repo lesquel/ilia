@@ -38,6 +38,11 @@ import { CourseCoverArt } from '@/features/catalog/presentation/course-cover-art
 import { CourseDetailScreenSkeleton } from '@/features/catalog/presentation/course-detail-screen-skeleton';
 import type { CourseAccent } from '@/features/catalog/presentation/course-tone';
 import { useCourseAccent } from '@/features/catalog/presentation/use-course-accent';
+import { CodeModuleButton } from '@/features/auth/presentation/code-module-button';
+import {
+  isPythonCodeCourse,
+  practiceHref,
+} from '@/features/catalog/domain/course-category';
 
 /**
  * Hero band in the course's color, an overlapping progress card, the syllabus
@@ -108,7 +113,7 @@ export function CourseDetailScreen({
   const buttonLabel = continueLabel(advance);
   const followHref = advance.next
     ? advance.next.kind === 'activity'
-      ? `/lab/${advance.next.id}`
+      ? practiceHref(course, advance.next.id)
       : `/catalog/${course.slug}/lessons/${advance.next.id}`
     : undefined;
   const isCourseFinished =
@@ -219,7 +224,13 @@ export function CourseDetailScreen({
                   <View style={styles.advanceHead}>
                     <Text style={[styles.advanceLabel, { color: theme.colors.ink }]}>
                       Tu avance · {advance.done} de {advance.total}{' '}
-                      {advance.total === 1 ? 'lección' : 'lecciones'}
+                      {activityCount > 0
+                        ? advance.total === 1
+                          ? 'paso'
+                          : 'pasos'
+                        : advance.total === 1
+                          ? 'lección'
+                          : 'lecciones'}
                     </Text>
                     <Text style={[styles.advanceLabel, { color: accent.ink }]}>
                       {advance.percentage} %
@@ -276,6 +287,30 @@ export function CourseDetailScreen({
             )}
           </View>
 
+          {isPythonCodeCourse(course) ? (
+            <View
+              style={[
+                styles.codeCtaCard,
+                {
+                  backgroundColor: accent.wash,
+                  borderColor: theme.colors.divider,
+                  borderRadius: theme.radius.lg,
+                },
+              ]}
+            >
+              <Text style={[styles.sideTitle, { color: theme.colors.ink }]}>
+                Ejercicios de código
+              </Text>
+              <Text style={[styles.sideText, { color: theme.colors.neutral[700] }]}>
+                Después de la lección, abre el módulo para entregar y revisar código.
+              </Text>
+              <CodeModuleButton
+                label="Abrir ejercicios de código"
+                pendingLabel="Abriendo ejercicios…"
+              />
+            </View>
+          ) : null}
+
           <View style={styles.syllabusHead}>
             <Text
               style={[
@@ -321,7 +356,11 @@ export function CourseDetailScreen({
                         ? () => onLessonPress(row.id)
                         : undefined
                     }
-                    labHref={onLessonPress && row.kind === 'activity' ? `/lab/${row.id}` : undefined}
+                    labHref={
+                      onLessonPress && row.kind === 'activity'
+                        ? practiceHref(course, row.id)
+                        : undefined
+                    }
                   />
                 ))}
               </View>
@@ -330,6 +369,29 @@ export function CourseDetailScreen({
         </View>
 
         <View style={[styles.side, isWide ? styles.sideWide : undefined]}>
+          {isPythonCodeCourse(course) ? (
+            <View
+              style={[
+                styles.sideCard,
+                {
+                  backgroundColor: theme.colors.surface,
+                  borderColor: theme.colors.divider,
+                  borderRadius: theme.radius.lg,
+                },
+              ]}
+            >
+              <Text style={[styles.sideTitle, { color: theme.colors.ink }]} accessibilityRole="header">
+                Programación
+              </Text>
+              <Text style={[styles.sideText, { color: theme.colors.neutral[700] }]}>
+                Los ejercicios de código viven en el módulo ILIA · Código. Entras con la misma sesión.
+              </Text>
+              <CodeModuleButton
+                label="Abrir ejercicios de código"
+                pendingLabel="Abriendo ejercicios…"
+              />
+            </View>
+          ) : null}
           {forumHref ? (
             <View
               style={[
@@ -781,6 +843,13 @@ const styles = StyleSheet.create({
     width: 360,
     flexShrink: 0,
     paddingTop: 28,
+  },
+  codeCtaCard: {
+    borderWidth: 1,
+    padding: 22,
+    gap: 12,
+    marginTop: 8,
+    marginBottom: 8,
   },
   sideCard: {
     borderWidth: 1,

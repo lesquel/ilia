@@ -87,6 +87,7 @@ class AuditAction(StrEnum):
     PASSWORD_RESET_ISSUED = "password_reset_issued"
     PASSWORD_RESET_COMPLETED = "password_reset_completed"
     SCORE_OVERRIDDEN = "score_overridden"
+    PLAN_UPDATED = "plan_updated"
 
 
 @dataclass

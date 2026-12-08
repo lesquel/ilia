@@ -84,9 +84,11 @@ export function courseAdvance(
   const rows = syllabusRows(modules, completedLessonIds, passedActivityIds, isEnrolled).flatMap(
     (group) => group.rows,
   );
-  const lessons = rows.filter((row) => row.kind === 'lesson');
-  const done = lessons.filter((row) => row.state === 'done').length;
-  const total = lessons.length;
+  // Con práctica en el temario, el avance cuenta lección + taller (si no, solo lecciones).
+  const hasPractice = rows.some((row) => row.kind === 'activity');
+  const tracked = hasPractice ? rows : rows.filter((row) => row.kind === 'lesson');
+  const done = tracked.filter((row) => row.state === 'done').length;
+  const total = tracked.length;
   const current = rows.find((row) => row.state === 'current');
 
   return {

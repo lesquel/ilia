@@ -1,11 +1,19 @@
-import { BookOpenCheck, Flag, FlaskConical, Trophy } from 'lucide-react-native';
+import {
+  BookOpenCheck,
+  Flag,
+  FlaskConical,
+  Medal,
+  Route,
+  Star,
+  Trophy,
+} from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/core/theme';
 import { Icon } from '@/core/ui/icon';
 import { deriveAchievements, type AchievementSource } from '@/features/certificates/domain/achievements';
 
-const GLYPHS = [Flag, BookOpenCheck, FlaskConical, Trophy] as const;
+const GLYPHS = [Flag, BookOpenCheck, Star, FlaskConical, Medal, Trophy, Route] as const;
 
 export function AchievementGallery({ courses }: { courses: readonly AchievementSource[] }) {
   const theme = useTheme();

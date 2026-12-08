@@ -6,15 +6,17 @@ import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
 
 import { breakpoint, useTheme } from '@/core/theme';
 import { ErrorState } from '@/core/ui/state-view';
-import { useSession } from '@/features/auth';
+import { canActAs, useSession } from '@/features/auth';
 import { enrolmentsBesides } from '@/features/enrollment/domain/entities';
 import { useHomeDashboard } from '@/features/home/application/use-home-dashboard';
 import { greetingFor, liaLineFor, todayLabel } from '@/features/home/domain/dashboard';
+import { useAuthoredCourses } from '@/features/instructor/application/use-instructor';
 import { LandingScreen } from '@/features/landing';
 
 import {
   ContinueHero,
   EnrolledCourseTile,
+  InstructorTeachingCard,
   LastLabCard,
   LiaLine,
   NearestCertificateCard,
@@ -42,7 +44,7 @@ export function HomeScreen() {
 
   if (!isAuthenticated) return <LandingScreen />;
 
-  return <StudentHome />;
+  return <SignedInHome />;
 }
 
 function useHomeLayout() {
@@ -53,14 +55,17 @@ function useHomeLayout() {
   };
 }
 
-function StudentHome() {
+function SignedInHome() {
   const theme = useTheme();
   const { user } = useSession();
   const { compact, twoColumns } = useHomeLayout();
+  const isInstructor = user ? canActAs(user.role, 'instructor') : false;
+  const authored = useAuthoredCourses(undefined, { enabled: isInstructor });
   const { courses, continuing, hero, certificate, lastLab, isLoading, error, refetch } =
     useHomeDashboard();
 
-  if (isLoading) {
+  const waitingAuthored = isInstructor && authored.isLoading;
+  if (isLoading || waitingAuthored) {
     return (
       <Page>
         <HomeScreenSkeleton twoColumns={twoColumns} compact={compact} />
@@ -95,6 +100,37 @@ function StudentHome() {
       </Text>
     </View>
   );
+
+  // Instructors teach first: don't show the student empty state when they own courses.
+  if (isInstructor && (authored.courses.length > 0 || courses.length === 0)) {
+    return (
+      <Page>
+        {header}
+        <InstructorTeachingCard
+          courses={authored.courses.map((course) => ({
+            id: course.id,
+            title: course.title,
+            status: course.status,
+            lessonCount: course.lessonCount,
+          }))}
+        />
+        {courses.length > 0 && hero && continuing ? (
+          <View style={styles.section}>
+            <Text
+              style={[
+                styles.sectionTitle,
+                { color: theme.colors.ink, fontFamily: theme.typography.displayBold.family },
+              ]}
+              accessibilityRole="header"
+            >
+              Como participante
+            </Text>
+            <ContinueHero hero={hero} slug={continuing.course.slug} compact={compact} />
+          </View>
+        ) : null}
+      </Page>
+    );
+  }
 
   if (courses.length === 0) {
     return (

@@ -6,7 +6,7 @@ import {
   QrCode,
   ShieldCheck,
 } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useWindowDimensions } from '@/core/ui/responsive-dimensions';
@@ -24,7 +24,12 @@ import { useMyCertificates } from '@/features/certificates/application/use-certi
 import { CERTIFICATE_PROOF } from '@/features/certificates/domain/copy';
 import type { Certificate } from '@/features/certificates/domain/entities';
 import { CertificateArtwork } from '@/features/certificates/presentation/certificate-artwork';
+import { summarizeProgress } from '@/features/certificates/domain/achievements';
 import { AchievementGallery } from '@/features/certificates/presentation/achievement-gallery';
+import {
+  achievementUnlockBanner,
+  useSyncAchievements,
+} from '@/features/notifications/application/use-notifications';
 import { MyCertificatesScreenSkeleton } from '@/features/certificates/presentation/my-certificates-screen-skeleton';
 import { useMyCourses } from '@/features/enrollment/application/use-enrollment';
 import {
@@ -123,14 +128,55 @@ export function MyCertificatesScreen() {
 }
 
 function AchievementsSection() {
+  const theme = useTheme();
   const { courses, isLoading, error, refetch } = useMyCourses();
-  if (isLoading) return null;
-  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
-  return <AchievementGallery courses={courses.map(({ progress }) => ({
+  const { mutate: syncAchievements, data: syncResult } = useSyncAchievements();
+  const sources = courses.map(({ progress }) => ({
     completedLessons: progress.completedLessons,
     passedActivityCount: progress.passedActivityIds.length,
     isFinished: progress.isFinished,
-  }))} />;
+  }));
+
+  useEffect(() => {
+    if (isLoading || error) return;
+    syncAchievements(
+      summarizeProgress(
+        courses.map(({ progress }) => ({
+          completedLessons: progress.completedLessons,
+          passedActivityCount: progress.passedActivityIds.length,
+          isFinished: progress.isFinished,
+        })),
+      ),
+    );
+  }, [isLoading, error, courses, syncAchievements]);
+
+  const banner = achievementUnlockBanner(syncResult);
+
+  if (isLoading) return null;
+  if (error) return <ErrorState error={error} onRetry={() => void refetch()} />;
+
+  return (
+    <View style={styles.achievementsBlock}>
+      {banner ? (
+        <View
+          accessibilityRole="alert"
+          style={[
+            styles.unlockBanner,
+            {
+              backgroundColor: theme.colors.accentRamp[100],
+              borderColor: theme.colors.accentRamp[300],
+              borderRadius: theme.radius.md,
+            },
+          ]}
+        >
+          <Text style={[styles.unlockBannerText, { color: theme.colors.accentRamp[900] }]}>
+            {banner}
+          </Text>
+        </View>
+      ) : null}
+      <AchievementGallery courses={sources} />
+    </View>
+  );
 }
 
 function Screen({ children }: { children: ReactNode }) {
@@ -238,4 +284,11 @@ const styles = StyleSheet.create({
   code: { fontSize: 17, fontWeight: '700', letterSpacing: 1.2 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10.2 },
   pdfNotice: { fontSize: 13, lineHeight: 19 },
+  achievementsBlock: { gap: 12 },
+  unlockBanner: {
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  unlockBannerText: { fontSize: 14, fontWeight: '600', lineHeight: 20 },
 });

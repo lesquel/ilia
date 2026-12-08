@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CodePracticeController as Practice;
+use App\Http\Controllers\CodeSandboxController as Sandbox;
 use App\Http\Controllers\AccesoIliaController;
 use App\Http\Controllers\NormalizacionEntregaController;
 use App\Http\Controllers\ReporteEntregasController;
@@ -25,6 +26,14 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('id')->name('module.instructor.exercise');
     Route::get('/entregas/{id}', [Practice::class, 'review'])->whereNumber('id')->name('module.review');
     Route::post('/api/practica/entregas-codigo', [Practice::class, 'store'])->name('module.submit');
+    Route::post('/api/practica/tareas/{id}/ejecutar', [Sandbox::class, 'run'])->whereNumber('id')->middleware('throttle:20,1');
+    Route::post('/api/practica/tareas/{id}/archivo', [Sandbox::class, 'upload'])->whereNumber('id')->middleware('throttle:20,1');
+    Route::post('/api/practica/entregas/{id}/explicacion', [Sandbox::class, 'explain'])->whereNumber('id');
+    Route::post('/api/practica/entregas/{id}/etiqueta', [Sandbox::class, 'label'])->whereNumber('id');
+    Route::post('/api/practica/entregas/{id}/asistente', [Sandbox::class, 'assist'])->whereNumber('id');
+    Route::post('/api/practica/entregas/{id}/nota-ia', [Sandbox::class, 'override'])->whereNumber('id');
+    Route::post('/api/practica/entregas/{id}/nota', [Sandbox::class, 'grade'])->whereNumber('id');
+    Route::get('/api/practica/ia/metricas', [Sandbox::class, 'metrics']);
 });
 
 // Práctica individual 2.3: traducción de dos orígenes al contrato de entregas.

@@ -28,16 +28,43 @@
     <section class="card" aria-labelledby="submissions-heading">
         <h2 id="submissions-heading">Entregas recibidas</h2>
         @forelse ($submissions as $submission)
-            <article class="row item">
-                <div>
-                    <h3>{{ $submission->name }}</h3>
-                    <p>Entrega #{{ $submission->id }}</p>
+            @php
+                $correo = $submission->ilia_email ?: $submission->email;
+                $band = $submission->ai_band ?? null;
+                $bandLabel = ['low' => 'Bajo', 'medium' => 'Medio', 'high' => 'Alto'][$band] ?? 'Sin señal';
+            @endphp
+            <article class="row item submission-row">
+                <div class="semaforo semaforo-sm" data-band="{{ $band ?? 'none' }}" role="img" aria-label="Riesgo {{ $bandLabel }}">
+                    <span class="luz luz-high @if($band==='high') is-on @endif"></span>
+                    <span class="luz luz-medium @if($band==='medium') is-on @endif"></span>
+                    <span class="luz luz-low @if($band==='low') is-on @endif"></span>
                 </div>
-                <a class="secondary" href="{{ route('module.review', $submission->id) }}">Revisar historial</a>
+                <div class="submission-meta">
+                    <h3>{{ $submission->name }}</h3>
+                    <p class="hint">{{ $correo }}</p>
+                    <p>
+                        Entrega #{{ $submission->id }}
+                        · riesgo {{ $bandLabel }}
+                        @if($submission->grade_score)
+                            · nota {{ $submission->grade_score }}/5
+                            · {{ $submission->grade_decision === 'approved' ? 'aprobada' : 'a corregir' }}
+                        @else
+                            · <strong>sin calificar</strong>
+                        @endif
+                    </p>
+                </div>
+                <a class="secondary" href="{{ route('module.review', $submission->id) }}">{{ $submission->grade_score ? 'Ver / cambiar nota' : 'Revisar y calificar' }}</a>
             </article>
         @empty
             <p>Todavía no hay entregas para esta tarea.</p>
         @endforelse
+        @if(method_exists($submissions, 'hasPages') && $submissions->hasPages())
+        <nav class="pagination" aria-label="Páginas de entregas">
+            @foreach($submissions->getUrlRange(1, $submissions->lastPage()) as $page => $url)
+                <a href="{{ $url }}" @class(['is-active' => $page === $submissions->currentPage()])>{{ $page }}</a>
+            @endforeach
+        </nav>
+        @endif
     </section>
     <section class="card reports-card" aria-labelledby="reports-heading"
         id="reportes-panel" data-exercise-id="{{ $exercise->id }}"

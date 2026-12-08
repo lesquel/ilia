@@ -7,7 +7,13 @@ import {
 } from '@/features/auth/data/code-module-access';
 
 /** Independent entry, available after the normal platform login. */
-export function CodeModuleButton() {
+export function CodeModuleButton({
+  label = 'Entrar al módulo de código',
+  pendingLabel = 'Abriendo módulo…',
+}: {
+  label?: string;
+  pendingLabel?: string;
+} = {}) {
   const theme = useTheme();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -27,13 +33,13 @@ export function CodeModuleButton() {
   };
 
   return (
-    <View style={{ gap: 4, maxWidth: 260 }}>
+    <View style={{ gap: 4, maxWidth: 320 }}>
       <Pressable onPress={enter} disabled={pending} accessibilityRole="button"
         style={{ paddingHorizontal: 12, paddingVertical: 8,
           borderRadius: theme.radius.sm, backgroundColor: theme.colors.accentButton,
           opacity: pending ? 0.6 : 1 }}>
         <Text style={{ color: '#ffffff', fontWeight: '600', fontSize: 13 }}>
-          {pending ? 'Abriendo módulo…' : 'Entrar al módulo de código'}
+          {pending ? pendingLabel : label}
         </Text>
       </Pressable>
       {error ? <Text accessibilityRole="alert" style={{ color: theme.colors.accentRamp[700], fontSize: 12 }}>

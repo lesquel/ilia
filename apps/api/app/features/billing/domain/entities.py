@@ -21,6 +21,22 @@ class PlanCode(StrEnum):
     PRO = "pro"
 
 
+class CheckoutSessionStatus(StrEnum):
+    PENDING = "pending"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+    FAILED = "failed"
+
+
+class InvoiceStatus(StrEnum):
+    OPEN = "open"
+    PAID = "paid"
+    VOID = "void"
+
+
+SIMULATED_PROVIDER = "simulated"
+
+
 @dataclass(frozen=True)
 class Plan:
     id: UUID
@@ -121,6 +137,111 @@ def period_start(at: datetime) -> datetime:
     """
     moment = at.astimezone(UTC)
     return moment.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+@dataclass
+class CheckoutSession:
+    id: UUID
+    user_id: UUID
+    plan_code: str
+    amount_cents: int
+    currency: str
+    status: CheckoutSessionStatus
+    provider: str
+    client_secret: str
+    invoice_id: UUID | None = None
+    created_at: datetime | None = None
+    completed_at: datetime | None = None
+
+    @classmethod
+    def create(
+        cls,
+        *,
+        user_id: UUID,
+        plan_code: str,
+        amount_cents: int,
+        client_secret: str,
+        currency: str = "USD",
+        provider: str = SIMULATED_PROVIDER,
+    ) -> "CheckoutSession":
+        return cls(
+            id=uuid4(),
+            user_id=user_id,
+            plan_code=plan_code,
+            amount_cents=amount_cents,
+            currency=currency,
+            status=CheckoutSessionStatus.PENDING,
+            provider=provider,
+            client_secret=client_secret,
+        )
+
+
+@dataclass
+class Invoice:
+    id: UUID
+    user_id: UUID
+    plan_code: str
+    amount_cents: int
+    currency: str
+    status: InvoiceStatus
+    provider: str
+    receipt_number: str
+    checkout_session_id: UUID | None = None
+    provider_ref: str | None = None
+    created_at: datetime | None = None
+    paid_at: datetime | None = None
+
+    @classmethod
+    def create_open(
+        cls,
+        *,
+        user_id: UUID,
+        plan_code: str,
+        amount_cents: int,
+        receipt_number: str,
+        checkout_session_id: UUID,
+        currency: str = "USD",
+        provider: str = SIMULATED_PROVIDER,
+    ) -> "Invoice":
+        return cls(
+            id=uuid4(),
+            user_id=user_id,
+            plan_code=plan_code,
+            amount_cents=amount_cents,
+            currency=currency,
+            status=InvoiceStatus.OPEN,
+            provider=provider,
+            receipt_number=receipt_number,
+            checkout_session_id=checkout_session_id,
+        )
+
+
+@dataclass(frozen=True)
+class WebhookEvent:
+    id: UUID
+    provider: str
+    event_type: str
+    idempotency_key: str
+    payload: dict
+    processed_at: datetime | None = None
+    created_at: datetime | None = None
+
+    @classmethod
+    def create(
+        cls,
+        *,
+        event_type: str,
+        idempotency_key: str,
+        payload: dict,
+        provider: str = SIMULATED_PROVIDER,
+    ) -> "WebhookEvent":
+        return cls(
+            id=uuid4(),
+            provider=provider,
+            event_type=event_type,
+            idempotency_key=idempotency_key,
+            payload=payload,
+        )
 
 
 @dataclass(frozen=True)

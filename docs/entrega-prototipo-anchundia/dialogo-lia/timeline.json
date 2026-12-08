@@ -1,0 +1,77 @@
+[
+  {
+    "id": "01",
+    "slide": 1,
+    "who": "carlos",
+    "pose": null,
+    "text": "Buenos días. Soy Carlos Chile, líder del Grupo 1. Presentamos el proyecto completo ILIA, de Gestión de Proyectos de Software en la ULEAM, con el docente Ing. Carlos Anchundia."
+  },
+  {
+    "id": "02",
+    "slide": 1,
+    "who": "lia",
+    "pose": "talk",
+    "text": "Hola, soy Lía. Soy la compañera de los docentes dentro de ILIA. Estoy para acompañarlos mientras practican prompts y se preparan para la próxima clase.",
+    "audio": "audio/lia_02.wav",
+    "duration_s": 9.29,
+    "overlay": "overlay/lia_talk.webm"
+  },
+  {
+    "id": "03",
+    "slide": 1,
+    "who": "carlos",
+    "pose": "listen",
+    "text": "El cliente es la Dirección de Educación Complementaria de la Alcaldía de Manta. El equipo somos Carlos Chile, Luis Figueroa, Bryan Menoscal y Miquel Muñiz. A la derecha se ve la landing real del proyecto."
+  },
+  {
+    "id": "04",
+    "slide": 2,
+    "who": "lia",
+    "pose": "curious",
+    "text": "El problema es simple: las charlas de inteligencia artificial enganchan, pero después el docente se queda solo. Falta continuidad, medición y un certificado con evidencia.",
+    "audio": "audio/lia_04.wav",
+    "duration_s": 11.28,
+    "overlay": "overlay/lia_curious.webm"
+  },
+  {
+    "id": "05",
+    "slide": 2,
+    "who": "carlos",
+    "pose": "listen",
+    "text": "ILIA responde con tres piezas: cursos prácticos, un laboratorio que evalúa prompts, y un certificado PDF verificable por código o QR. Estas capturas son del proyecto en demo: catálogo, login y ficha de curso."
+  },
+  {
+    "id": "06",
+    "slide": 2,
+    "who": "lia",
+    "pose": "explain",
+    "text": "En el laboratorio yo reviso el pedido y el resultado. Si la evaluación está en modo de prueba, no se emite certificado. Eso es una regla honesta.",
+    "audio": "audio/lia_06.wav",
+    "duration_s": 9.15,
+    "overlay": "overlay/lia_explain.webm"
+  },
+  {
+    "id": "07",
+    "slide": 3,
+    "who": "carlos",
+    "pose": "listen",
+    "text": "Cada integrante grabará su aporte en pantalla, en el orden del docente dentro de la app. Video 3, Luis: entra a la app. Video 4, Miquel: ve el curso. Video 5, yo: estudio y certifico. Video 6, Bryan: cómo se evalúa."
+  },
+  {
+    "id": "08",
+    "slide": 3,
+    "who": "lia",
+    "pose": "proud",
+    "text": "El Video 2 será la evidencia ante el cliente. Cuando junten los videos, van a ver el camino completo: entrar, estudiar, practicar y certificar. Yo los acompaño en esa ruta.",
+    "audio": "audio/lia_08.wav",
+    "duration_s": 12.82,
+    "overlay": "overlay/lia_proud.webm"
+  },
+  {
+    "id": "09",
+    "slide": 3,
+    "who": "carlos",
+    "pose": "happy",
+    "text": "Gracias."
+  }
+]

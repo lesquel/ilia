@@ -1,5 +1,6 @@
 """Admin use cases (PRD A-01 … A-04)."""
 
+from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
@@ -25,6 +26,9 @@ from app.features.admin.domain.ports import (
 )
 from app.features.auth.domain.entities import Role, User
 from app.features.auth.domain.ports import Clock, UserRepository
+from app.features.billing.domain.entities import Plan
+from app.features.billing.domain.errors import PlanNotFoundError
+from app.features.billing.domain.ports import PlanPatch, PlanRepository
 from app.shared.pagination import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, Page
 
 
@@ -134,6 +138,86 @@ class ChangeUserRole:
             raise UserNotFoundError()
 
         return updated
+
+
+class UpdatePlan:
+    def __init__(
+        self,
+        *,
+        plans: PlanRepository,
+        audit: AuditLog,
+        clock: Clock,
+    ) -> None:
+        self._plans = plans
+        self._audit = audit
+        self._clock = clock
+
+    async def execute(
+        self,
+        *,
+        admin: User,
+        code: str,
+        patch: PlanPatch,
+    ) -> Plan:
+        updated = await self._plans.update(code, patch)
+        if updated is None:
+            raise PlanNotFoundError(code)
+
+        await self._audit.append(
+            AuditEntry.record(
+                actor_id=admin.id,
+                actor_name=admin.full_name,
+                action=AuditAction.PLAN_UPDATED,
+                target_type="plan",
+                target_id=updated.id,
+                detail={"code": code},
+                at=self._clock.now(),
+            )
+        )
+        return updated
+
+
+@dataclass(frozen=True)
+class LlmSpendAlert:
+    threshold: float
+    estimated_cost: float
+    prices_configured: bool
+    triggered: bool
+    message: str
+
+
+class GetLlmSpendAlert:
+    def __init__(self, *, metrics: MetricsReader, pricing: UsagePricing) -> None:
+        self._metrics = metrics
+        self._pricing = pricing
+
+    async def execute(
+        self, *, since: datetime, threshold_usd: float
+    ) -> LlmSpendAlert:
+        totals = build_totals(await self._metrics.usage_totals(since=since), self._pricing)
+        triggered = totals.prices_configured and totals.estimated_cost >= threshold_usd
+        if not totals.prices_configured:
+            message = (
+                "Sin precios configurados para el proveedor de IA: "
+                "no se puede comparar el gasto con el umbral."
+            )
+        elif triggered:
+            message = (
+                f"El costo estimado (USD {totals.estimated_cost:.2f}) "
+                f"supera el umbral de USD {threshold_usd:.2f}."
+            )
+        else:
+            message = (
+                f"El costo estimado (USD {totals.estimated_cost:.2f}) "
+                f"está por debajo del umbral de USD {threshold_usd:.2f}."
+            )
+        return LlmSpendAlert(
+            threshold=threshold_usd,
+            estimated_cost=totals.estimated_cost,
+            prices_configured=totals.prices_configured,
+            triggered=triggered,
+            message=message,
+        )
 
 
 class ListAuditLog:

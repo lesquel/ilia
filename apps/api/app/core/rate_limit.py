@@ -4,20 +4,57 @@
 but nothing stopped an attacker from making millions of them against teachers'
 accounts. This closes that.
 
-**What it is not.** It counts in this process's memory, so N replicas allow N
-times the limit, and a restart forgets everything. That is a real limitation and
-it is deliberate: the shared-store decision (Redis, or the queue technology of
-TRD 5.2) is still open, and an in-process limiter that works today beats a
-perfect one that ships never. The interface below does not change when that
-decision arrives — only the counter behind it does.
+**What it is not (without Redis).** When `ILIA_REDIS_URL` is empty, counts live
+in this process's memory, so N replicas allow N times the limit. Set
+`ILIA_REDIS_URL` for a shared sliding window backed by Redis sorted sets.
 """
 
 import time
+import uuid
 from collections import deque
 from dataclasses import dataclass, field
 from threading import Lock
+from typing import Literal, Protocol
 
+import redis
+
+from app.core.config import Settings
 from app.shared.errors import QuotaExceededError
+
+# Atomic sliding-window check: trim, count, maybe add. Runs server-side so N API
+# replicas cannot each grant `limit` attempts against the same key.
+_REDIS_CHECK_SCRIPT = """
+local key = KEYS[1]
+local moment = tonumber(ARGV[1])
+local cutoff = tonumber(ARGV[2])
+local limit = tonumber(ARGV[3])
+local ttl_seconds = tonumber(ARGV[4])
+local member = ARGV[5]
+
+redis.call('ZREMRANGEBYSCORE', key, '-inf', cutoff)
+local count = redis.call('ZCARD', key)
+if count >= limit then
+    local oldest = redis.call('ZRANGE', key, 0, 0, 'WITHSCORES')
+    local oldest_score = moment
+    if oldest and oldest[2] then
+        oldest_score = tonumber(oldest[2])
+    end
+    return {0, oldest_score}
+end
+redis.call('ZADD', key, moment, member)
+redis.call('EXPIRE', key, ttl_seconds)
+return {1, moment}
+"""
+
+
+class RateLimiter(Protocol):
+    """What auth throttling needs. In-process or Redis-backed."""
+
+    def check(self, key: str, *, now: float | None = None) -> None: ...
+
+    def reset(self, key: str) -> None: ...
+
+    def prune(self, *, now: float | None = None) -> None: ...
 
 
 class RateLimitedError(QuotaExceededError):
@@ -87,3 +124,109 @@ class SlidingWindowLimiter:
         with self._lock:
             for key in [k for k, w in self._hits.items() if not w or w[-1] <= cutoff]:
                 self._hits.pop(key, None)
+
+
+@dataclass
+class RedisSlidingWindowLimiter:
+    """Same contract as `SlidingWindowLimiter`, backed by Redis sorted sets.
+
+    Uses wall-clock time (`time.time`) so limits align across replicas. The auth
+    routes call `check` synchronously, so this uses the blocking Redis client,
+    not `redis.asyncio`.
+    """
+
+    limit: int
+    window_seconds: float
+    client: redis.Redis
+    key_prefix: str = "ilia:rl"
+    # `False` means this Redis (e.g. fakeredis in tests) has no Lua — use a pipeline.
+    _check_sha: str | Literal[False] | None = field(default=None, init=False, repr=False)
+
+    def _full_key(self, key: str) -> str:
+        return f"{self.key_prefix}:{key}"
+
+    def _lua_sha(self) -> str | None:
+        if self._check_sha is False:
+            return None
+        if self._check_sha is None:
+            try:
+                self._check_sha = self.client.script_load(_REDIS_CHECK_SCRIPT)
+            except redis.ResponseError:
+                self._check_sha = False
+                return None
+        return self._check_sha
+
+    def _raise_if_over(self, rk: str, moment: float) -> None:
+        count = self.client.zcard(rk)
+        if count < self.limit:
+            return
+        oldest = self.client.zrange(rk, 0, 0, withscores=True)
+        oldest_score = float(oldest[0][1]) if oldest else moment
+        retry_after = max(1, int(oldest_score + self.window_seconds - moment) + 1)
+        raise RateLimitedError(retry_after)
+
+    def check(self, key: str, *, now: float | None = None) -> None:
+        moment = time.time() if now is None else now
+        cutoff = moment - self.window_seconds
+        member = f"{moment}:{uuid.uuid4().hex}"
+        ttl_seconds = max(1, int(self.window_seconds) + 1)
+        rk = self._full_key(key)
+
+        sha = self._lua_sha()
+        if sha is not None:
+            allowed, oldest_or_moment = self.client.evalsha(
+                sha,
+                1,
+                rk,
+                str(moment),
+                str(cutoff),
+                str(self.limit),
+                str(ttl_seconds),
+                member,
+            )
+            if int(allowed) == 0:
+                oldest = float(oldest_or_moment)
+                retry_after = max(1, int(oldest + self.window_seconds - moment) + 1)
+                raise RateLimitedError(retry_after)
+            return
+
+        # Fakeredis and other minimal clients: same window semantics, not atomic
+        # across replicas — acceptable in tests only; production Redis uses Lua.
+        self.client.zremrangebyscore(rk, "-inf", cutoff)
+        self._raise_if_over(rk, moment)
+        self.client.zadd(rk, {member: moment})
+        self.client.expire(rk, ttl_seconds)
+
+    def reset(self, key: str) -> None:
+        self.client.delete(self._full_key(key))
+
+    def prune(self, *, now: float | None = None) -> None:
+        """Drop expired members; delete keys with nothing left in the window."""
+        moment = time.time() if now is None else now
+        cutoff = moment - self.window_seconds
+        pattern = f"{self.key_prefix}:*"
+
+        for full_key in self.client.scan_iter(match=pattern, count=100):
+            self.client.zremrangebyscore(full_key, "-inf", cutoff)
+            if self.client.zcard(full_key) == 0:
+                self.client.delete(full_key)
+
+
+def build_sliding_window_limiter(
+    settings: Settings,
+    *,
+    limit: int,
+    window_seconds: float,
+    key_prefix: str = "ilia:rl:auth",
+) -> RateLimiter:
+    """In-process limiter when `ILIA_REDIS_URL` is empty; shared Redis otherwise."""
+    url = settings.redis_url.strip()
+    if url:
+        client = redis.Redis.from_url(url, decode_responses=True)
+        return RedisSlidingWindowLimiter(
+            limit=limit,
+            window_seconds=window_seconds,
+            client=client,
+            key_prefix=key_prefix,
+        )
+    return SlidingWindowLimiter(limit=limit, window_seconds=window_seconds)

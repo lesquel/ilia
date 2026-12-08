@@ -13,6 +13,8 @@ if TYPE_CHECKING:
 from starlette.requests import Request
 from starlette.responses import Response
 
+from app.core.metrics import record_http_request
+
 CORRELATION_HEADER = "X-Request-Id"
 
 
@@ -38,6 +40,12 @@ class CorrelationIdMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         elapsed_ms = (time.perf_counter() - started) * 1000
 
+        duration_seconds = elapsed_ms / 1000
+        record_http_request(
+            method=request.method,
+            status=response.status_code,
+            duration_seconds=duration_seconds,
+        )
         structlog.get_logger().info(
             "http_request",
             status_code=response.status_code,

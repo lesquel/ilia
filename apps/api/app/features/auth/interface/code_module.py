@@ -28,6 +28,8 @@ from app.features.auth.interface.transport import read_access_token
 from app.features.catalog.domain.entities import CatalogFilters, Course
 from app.features.catalog.interface.router import CoursesDep
 from app.features.enrollment.interface.dependencies import EnrollmentsDep
+from app.features.notifications.domain.entities import Notification, NotificationKind
+from app.features.notifications.interface.dependencies import NotificationsDep
 
 router = APIRouter(prefix="/auth/code-module", tags=["code-module"])
 ISSUER = "ilia-code-module"
@@ -37,6 +39,13 @@ logger = structlog.get_logger()
 
 class TicketInput(BaseModel):
     ticket: str = Field(min_length=16, max_length=4096)
+
+
+class ModuleNotifyInput(BaseModel):
+    user_id: UUID
+    title: str = Field(min_length=1, max_length=160)
+    body: str = Field(default="", max_length=500)
+    payload: dict[str, object] = Field(default_factory=dict)
 
 
 def _secret(settings: SettingsDep) -> str:
@@ -181,8 +190,46 @@ async def identity(
     }
 
 
+@router.post("/notify")
+async def module_notify(
+    payload: ModuleNotifyInput,
+    request: Request,
+    response: Response,
+    settings: SettingsDep,
+    users: UsersDep,
+    notifications: NotificationsDep,
+) -> dict[str, Any]:
+    """El módulo de código avisa al estudiante en la campana de ILIA."""
+    _service(request, settings)
+    user = await users.get_by_id(payload.user_id)
+    if user is None or not user.is_active:
+        raise HTTPException(404, "Usuario no encontrado.")
+    note = Notification.create(
+        user_id=user.id,
+        kind=NotificationKind.SYSTEM,
+        title=payload.title,
+        body=payload.body,
+        payload={"source": "code_module", **payload.payload},
+        at=datetime.now(UTC),
+    )
+    await notifications.insert(note)
+    correlation = _headers(response, request)
+    logger.info(
+        "code_module.notified",
+        user_id=str(user.id),
+        notification_id=str(note.id),
+        correlation_id=correlation,
+    )
+    return {
+        "ok": True,
+        "notification_id": str(note.id),
+        "correlation_id": correlation,
+    }
+
+
 @router.get("/courses")
 async def module_courses(
+
     request: Request,
     response: Response,
     settings: SettingsDep,

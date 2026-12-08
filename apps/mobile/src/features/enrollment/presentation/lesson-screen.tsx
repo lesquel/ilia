@@ -25,6 +25,8 @@ import {
   LessonPlayerUnavailable,
 } from '@/features/enrollment/presentation/lesson-player';
 import { LessonScreenSkeleton } from '@/features/enrollment/presentation/lesson-screen-skeleton';
+import { CodeModuleButton } from '@/features/auth/presentation/code-module-button';
+import { isPythonCodeCourse } from '@/features/catalog/domain/course-category';
 
 export function LessonScreen() {
   const theme = useTheme();
@@ -117,6 +119,18 @@ export function LessonScreen() {
 
       {isStudio ? null : media}
 
+      {(course && isPythonCodeCourse(course)) || courseSlug.includes('python') ? (
+        <View style={[styles.codeCta, column]}>
+          <Text style={[styles.codeCtaText, { color: theme.colors.neutral[700] }]}>
+            Cuando termines la idea de la lección, pasa a los ejercicios en el módulo de código.
+          </Text>
+          <CodeModuleButton
+            label="Abrir ejercicios de código"
+            pendingLabel="Abriendo ejercicios…"
+          />
+        </View>
+      ) : null}
+
       {lesson.body && lesson.kind === 'quiz' ? (
         <LessonQuiz
           body={lesson.body}
@@ -180,5 +194,16 @@ const styles = StyleSheet.create({
   },
   placeholderText: {
     fontSize: 14,
+  },
+  codeCta: {
+    gap: 10,
+    paddingHorizontal: 24,
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  codeCtaText: {
+    fontSize: 14,
+    lineHeight: 20,
+    maxWidth: 420,
   },
 });

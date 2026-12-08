@@ -26,6 +26,7 @@ class StoreCodeSubmission extends FormRequest
             'history.*.code' => ['present', 'nullable', 'string', 'max:10000'],
             'history.*.pasted_chars' => ['required', 'integer:strict', 'between:0,10000'],
             'ai_usage' => ['required', 'in:none,consultation,generation'],
+            'enunciado_copied' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -65,6 +66,39 @@ class StoreCodeSubmission extends FormRequest
             $language = DB::table('exercises')->where('id', $this->input('exercise_id'))->value('language');
             if ($language !== $this->input('language')) {
                 $validator->errors()->add('language', 'Usa el lenguaje de la tarea.');
+            }
+
+            $exerciseId = (int) $this->input('exercise_id');
+            $studentId = (int) $this->user()->id;
+            $attempts = (int) DB::table('submissions')
+                ->where('exercise_id', $exerciseId)
+                ->where('student_id', $studentId)
+                ->count();
+
+            if ($attempts >= 3) {
+                $validator->errors()->add('code', 'Ya usaste los 3 intentos de esta tarea.');
+
+                return;
+            }
+
+            $latestId = DB::table('submissions')
+                ->where('exercise_id', $exerciseId)
+                ->where('student_id', $studentId)
+                ->orderByDesc('id')
+                ->value('id');
+            if ($latestId) {
+                $latestGrade = DB::table('submission_grades')->where('submission_id', $latestId)->first();
+                if ($latestGrade && $latestGrade->decision === 'approved') {
+                    $validator->errors()->add('code', 'Esta tarea ya fue aprobada. No hace falta volver a entregar.');
+
+                    return;
+                }
+                if ($latestGrade === null) {
+                    $validator->errors()->add(
+                        'code',
+                        'Ya tienes una entrega en revisión. Espera la nota del instructor antes de enviar otra.',
+                    );
+                }
             }
         }];
     }

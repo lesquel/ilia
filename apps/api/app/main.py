@@ -34,13 +34,20 @@ from app.features.certificates.interface.router import router as certificate_rou
 from app.features.enrollment.interface.dependencies import build_enrollment_container
 from app.features.enrollment.interface.router import router as enrollment_router
 from app.features.evaluation.infrastructure.queue import recover_abandoned
+from app.features.evaluation.infrastructure.redis_queue import RedisEvaluationQueue
 from app.features.evaluation.interface.dependencies import build_evaluation_container
 from app.features.evaluation.interface.router import router as evaluation_router
 from app.features.forum.interface.dependencies import build_forum_container
 from app.features.forum.interface.router import router as forum_router
 from app.features.health.interface.router import router as health_router
+from app.features.ops.interface.router import router as ops_router
 from app.features.instructor.interface.dependencies import build_instructor_container
 from app.features.instructor.interface.router import router as instructor_router
+from app.features.notifications.interface.dependencies import build_notifications_container
+from app.features.notifications.interface.router import (
+    achievements_router,
+    notifications_router,
+)
 from app.features.storage.infrastructure.registry import build_storage
 
 
@@ -55,11 +62,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Pick up whatever a previous process left mid-flight. With a real
         # provider an evaluation takes seconds, so a deploy at the wrong moment
         # would otherwise leave a teacher with no feedback and a spent attempt.
+        queue = application.state.evaluation["queue"]
+        if isinstance(queue, RedisEvaluationQueue):
+            await queue.start()
+
         if database is not None:
             try:
                 await recover_abandoned(
                     application.state.evaluation["submissions"],
-                    application.state.evaluation["queue"],
+                    queue,
                 )
             except Exception:
                 # Recovery is best-effort. Refusing to start because old work
@@ -68,6 +79,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 structlog.get_logger().exception("evaluation_recovery_failed")
 
         yield
+
+        if isinstance(queue, RedisEvaluationQueue):
+            await queue.stop()
 
         if database is not None:
             await database.dispose()
@@ -108,6 +122,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.instructor = build_instructor_container(settings, database)
     app.state.admin = build_admin_container(settings, database)
     app.state.billing = build_billing_container(settings, database)
+    app.state.notifications = build_notifications_container(settings, database)
 
     # The evaluation quota runs on plans once billing is configured. Wired here,
     # at the composition root, so neither feature imports the other's container.
@@ -159,6 +174,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
 
     app.include_router(health_router)
+    app.include_router(ops_router)
     app.include_router(auth_router, prefix=settings.api_prefix)
     app.include_router(code_module_router, prefix=settings.api_prefix)
     app.include_router(catalog_router, prefix=settings.api_prefix)
@@ -169,6 +185,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(instructor_router, prefix=settings.api_prefix)
     app.include_router(admin_router, prefix=settings.api_prefix)
     app.include_router(billing_router, prefix=settings.api_prefix)
+    app.include_router(achievements_router, prefix=settings.api_prefix)
+    app.include_router(notifications_router, prefix=settings.api_prefix)
 
     _mount_exported_web(app)
 

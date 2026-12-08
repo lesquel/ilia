@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     environment: Environment = "local"
     debug: bool = False
 
+    # Optional error reporting. Empty keeps Sentry off so local runs and tests
+    # need no third-party account.
+    sentry_dsn: str = ""
+
     project_name: str = "ILIA API"
     api_prefix: str = "/api/v1"
 
@@ -77,6 +81,8 @@ class Settings(BaseSettings):
     # a cost.
     llm_input_price_per_million: float = 0.0
     llm_output_price_per_million: float = 0.0
+    # Alert threshold for the admin usage panel (PRD A-03).
+    llm_spend_alert_usd: float = 50.0
 
     # --- Object storage -----------------------------------------------------
 
@@ -102,6 +108,17 @@ class Settings(BaseSettings):
     # rather than the API.
     storage_local_dir: str = "media"
     storage_local_base_url: str = "http://localhost:8000/media"
+
+    # --- Redis (shared queue + rate limits) ---------------------------------
+
+    # When set, evaluation jobs and auth throttling share this Redis instance
+    # across API replicas. Empty keeps everything in-process so the test suite
+    # stays hermetic without a broker.
+    redis_url: str = ""
+
+    # Shared secret for simulated billing webhooks (swap for Stripe signing
+    # secret later). Empty disables POST /billing/webhooks/simulated with 503.
+    billing_webhook_secret: str = "dev-simulated-webhook"
 
     # --- Rate limiting ------------------------------------------------------
 
