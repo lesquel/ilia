@@ -22,6 +22,7 @@ CANONICAL_SLUGS = (
     "notebooklm-paso-a-paso",
     "prueba-corta-en-forms",
     "lamina-en-canva",
+    "python-para-docentes-demo",
 )
 
 PROMPTING_SLUG = "prompting-para-docentes"

@@ -29,6 +29,7 @@ EXPECTED_SLUGS = (
     "notebooklm-paso-a-paso",
     "prueba-corta-en-forms",
     "lamina-en-canva",
+    "python-para-docentes-demo",
 )
 
 
