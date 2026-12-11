@@ -13,6 +13,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { createQueryClient } from '@/core/api/query-client';
 import { ErrorBoundary } from '@/core/ui/error-boundary';
 import { palette } from '@/core/theme';
+import { TeamFooter } from '@/core/ui/team-footer';
 import {
   AccountBar,
   DocumentTitle,
@@ -82,6 +83,7 @@ export default function RootLayout() {
                 }}
               />
             </View>
+            <TeamFooter />
             <SectionTabBar />
           </SafeAreaView>
         </QueryClientProvider>
