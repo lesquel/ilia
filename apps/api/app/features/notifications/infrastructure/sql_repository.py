@@ -33,10 +33,16 @@ class SqlAchievementUnlockStore:
     async def list_for_user(self, user_id: UUID) -> list[AchievementUnlock]:
         async with self._db.session() as session:
             rows = (
-                await session.execute(
-                    select(AchievementUnlockModel).where(AchievementUnlockModel.user_id == user_id)
+                (
+                    await session.execute(
+                        select(AchievementUnlockModel).where(
+                            AchievementUnlockModel.user_id == user_id
+                        )
+                    )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
         return [
             AchievementUnlock(
                 user_id=row.user_id,
@@ -105,7 +111,7 @@ class SqlNotificationStore:
                 )
                 .values(read_at=datetime.now(UTC))
             )
-            return int(result.rowcount or 0) > 0
+            return int(getattr(result, "rowcount", 0) or 0) > 0
 
     async def mark_all_read(self, *, user_id: UUID) -> int:
         async with self._db.session() as session:
@@ -117,7 +123,7 @@ class SqlNotificationStore:
                 )
                 .values(read_at=datetime.now(UTC))
             )
-            return int(result.rowcount or 0)
+            return int(getattr(result, "rowcount", 0) or 0)
 
     async def count_unread(self, *, user_id: UUID) -> int:
         async with self._db.session() as session:

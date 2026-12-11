@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel, Field
 
+from app.core.config import get_app_settings
 from app.features.admin.application.use_cases import (
     ChangeUserRole,
     GetLlmSpendAlert,
@@ -22,7 +23,6 @@ from app.features.admin.domain.entities import (
     UsageByUser,
     UsageTotals,
 )
-from app.core.config import get_app_settings
 from app.features.admin.interface.dependencies import (
     AuditDep,
     DirectoryDep,
@@ -354,7 +354,7 @@ async def update_plan(
         ),
         can_post_in_forum=payload.can_post_in_forum if "can_post_in_forum" in fields else ...,
         allowed_levels=(
-            frozenset(payload.allowed_levels) if "allowed_levels" in fields else ...
+            frozenset(payload.allowed_levels or ()) if "allowed_levels" in fields else ...
         ),
     )
     plan = await UpdatePlan(plans=plans, audit=audit, clock=clock).execute(

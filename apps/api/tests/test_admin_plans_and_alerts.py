@@ -2,10 +2,11 @@
 
 import asyncio
 from datetime import UTC, datetime
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import URL
+from sqlalchemy import URL, select
 
 from app.core.config import Settings
 from app.core.database import Base, Database
@@ -15,11 +16,9 @@ from app.features.auth.domain.entities import Role
 from app.features.auth.infrastructure import models as auth_models  # noqa: F401
 from app.features.billing.infrastructure import models as billing_models  # noqa: F401
 from app.features.billing.infrastructure.models import PlanModel
-from app.features.notifications.infrastructure import models as notification_models  # noqa: F401
 from app.features.evaluation.infrastructure import models as evaluation_models  # noqa: F401
+from app.features.notifications.infrastructure import models as notification_models  # noqa: F401
 from app.main import create_app
-from sqlalchemy import select
-from uuid import uuid4
 
 NATIVE = {"X-Client-Platform": "native"}
 

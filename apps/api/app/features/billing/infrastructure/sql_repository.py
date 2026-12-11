@@ -89,7 +89,7 @@ class SqlAlchemyPlanRepository:
             if patch.can_post_in_forum is not ...:
                 row.can_post_in_forum = patch.can_post_in_forum  # type: ignore[assignment]
             if patch.allowed_levels is not ...:
-                row.allowed_levels = sorted(level.value for level in patch.allowed_levels)  # type: ignore[union-attr]
+                row.allowed_levels = sorted(level.value for level in patch.allowed_levels)  # type: ignore[attr-defined]
 
         return await self.by_code(code)
 
@@ -249,9 +249,7 @@ class SqlAlchemyCheckoutRepository:
     def __init__(self, database: Database) -> None:
         self._db = database
 
-    async def create_session_with_invoice(
-        self, session: CheckoutSession, invoice: Invoice
-    ) -> None:
+    async def create_session_with_invoice(self, session: CheckoutSession, invoice: Invoice) -> None:
         async with self._db.session() as db_session:
             checkout_row = CheckoutSessionModel(
                 id=session.id,

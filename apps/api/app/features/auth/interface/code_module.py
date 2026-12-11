@@ -229,7 +229,6 @@ async def module_notify(
 
 @router.get("/courses")
 async def module_courses(
-
     request: Request,
     response: Response,
     settings: SettingsDep,

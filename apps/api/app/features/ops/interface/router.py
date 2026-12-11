@@ -1,5 +1,7 @@
 """Operational endpoints outside the versioned API prefix."""
 
+import contextlib
+
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
@@ -17,10 +19,8 @@ async def metrics(request: Request) -> Response:
         queue = evaluation.get("queue")
         pending_count = getattr(queue, "pending_count", None)
         if callable(pending_count):
-            try:
+            # Scraping must keep working when Redis blips; the gauge may be stale.
+            with contextlib.suppress(Exception):
                 EVALUATION_QUEUE_PENDING.set(await pending_count())
-            except Exception:
-                # Scraping must keep working when Redis blips; the gauge may be stale.
-                pass
 
     return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)

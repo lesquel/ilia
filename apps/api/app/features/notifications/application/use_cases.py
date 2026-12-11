@@ -1,9 +1,8 @@
 from dataclasses import dataclass
-from datetime import datetime
 from uuid import UUID
 
 from app.features.auth.domain.ports import Clock
-from app.features.notifications.domain.achievements import ACHIEVEMENT_CATALOG, definition_for
+from app.features.notifications.domain.achievements import ACHIEVEMENT_CATALOG
 from app.features.notifications.domain.entities import (
     AchievementUnlock,
     Notification,
@@ -89,9 +88,7 @@ class ListNotifications:
         self._notifications = notifications
 
     async def execute(self, *, user_id: UUID, unread_only: bool) -> list[Notification]:
-        return await self._notifications.list_for_user(
-            user_id=user_id, unread_only=unread_only
-        )
+        return await self._notifications.list_for_user(user_id=user_id, unread_only=unread_only)
 
 
 class MarkNotificationRead:

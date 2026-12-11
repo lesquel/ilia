@@ -1,5 +1,6 @@
 """Plan and entitlement endpoints (PRD §11)."""
 
+import hmac
 from datetime import datetime
 from uuid import UUID
 
@@ -141,7 +142,7 @@ class ConfirmCheckoutResponse(BaseModel):
 
 
 def _billing_container(request: Request) -> dict[str, object]:
-    container = request.app.state.billing
+    container: dict[str, object] = request.app.state.billing
     if "checkout" not in container:
         raise UnavailableError("Billing checkout requires a configured database")
     return container
@@ -243,11 +244,13 @@ async def simulated_webhook(
     request: Request,
     body: SimulatedWebhookPayload,
     x_ilia_webhook_secret: str | None = Header(default=None, alias="X-Ilia-Webhook-Secret"),
-) -> dict:
+) -> dict[str, object]:
     settings = get_app_settings(request)
     if not settings.billing_webhook_secret:
         raise UnavailableError("Simulated billing webhooks are disabled")
-    if x_ilia_webhook_secret != settings.billing_webhook_secret:
+    if not hmac.compare_digest(
+        (x_ilia_webhook_secret or "").encode(), settings.billing_webhook_secret.encode()
+    ):
         from app.shared.errors import AuthenticationError
 
         raise AuthenticationError("Invalid webhook secret")

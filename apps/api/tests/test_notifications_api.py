@@ -73,9 +73,7 @@ class TestNotifications:
         assert data["unread_count"] >= 1
         notification_id = data["items"][0]["id"]
 
-        marked = client.post(
-            f"/api/v1/notifications/{notification_id}/read", headers=auth(token)
-        )
+        marked = client.post(f"/api/v1/notifications/{notification_id}/read", headers=auth(token))
         assert marked.json()["ok"] is True
 
         client.post(
