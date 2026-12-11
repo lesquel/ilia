@@ -7,6 +7,7 @@ one consumer.
 """
 
 import asyncio
+import contextlib
 from collections.abc import Awaitable, Callable
 from uuid import UUID
 
@@ -50,10 +51,8 @@ class RedisEvaluationQueue:
         self._running = False
         if self._worker is not None:
             self._worker.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._worker
-            except asyncio.CancelledError:
-                pass
             self._worker = None
         await self.drain()
         await self._redis.aclose()
@@ -87,7 +86,7 @@ class RedisEvaluationQueue:
 
             _, raw_id = popped
             try:
-                submission_id = UUID(raw_id)
+                submission_id = UUID(raw_id.decode() if isinstance(raw_id, bytes) else raw_id)
             except ValueError:
                 logger.warning("evaluation_redis_invalid_job_id", raw=raw_id)
                 continue

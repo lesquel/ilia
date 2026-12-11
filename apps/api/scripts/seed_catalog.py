@@ -264,7 +264,6 @@ async def publish_catalog(database: Database, instructor: AuthUser) -> int:
             raw_id = course_data.get("id")
             course = CourseModel(
                 id=UUID(str(raw_id)) if raw_id else uuid4(),
-
                 slug=str(course_data["slug"]),
                 title=str(course_data["title"]),
                 summary=str(course_data["summary"]),

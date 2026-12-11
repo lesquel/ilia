@@ -32,7 +32,8 @@ class InMemoryNotificationStore:
         rows = [row for row in self._rows if row.user_id == user_id]
         if unread_only:
             rows = [row for row in rows if row.read_at is None]
-        rows.sort(key=lambda item: item.created_at or datetime.min.replace(tzinfo=UTC), reverse=True)
+        oldest = datetime.min.replace(tzinfo=UTC)
+        rows.sort(key=lambda item: item.created_at or oldest, reverse=True)
         return rows[:limit]
 
     async def insert(self, notification: Notification) -> None:

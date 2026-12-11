@@ -222,7 +222,7 @@ class WebhookEvent:
     provider: str
     event_type: str
     idempotency_key: str
-    payload: dict
+    payload: dict[str, object]
     processed_at: datetime | None = None
     created_at: datetime | None = None
 
@@ -232,7 +232,7 @@ class WebhookEvent:
         *,
         event_type: str,
         idempotency_key: str,
-        payload: dict,
+        payload: dict[str, object],
         provider: str = SIMULATED_PROVIDER,
     ) -> "WebhookEvent":
         return cls(

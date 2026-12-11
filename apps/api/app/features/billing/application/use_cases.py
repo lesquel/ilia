@@ -246,9 +246,7 @@ class ConfirmSimulatedCheckout:
         self._entitlements = entitlements
         self._clock = clock
 
-    async def execute(
-        self, *, user: User, session_id: UUID
-    ) -> tuple[Entitlements, Invoice]:
+    async def execute(self, *, user: User, session_id: UUID) -> tuple[Entitlements, Invoice]:
         session = await self._checkout.get_session(session_id)
         if session is None or session.user_id != user.id:
             raise CheckoutNotFoundError()
@@ -274,7 +272,7 @@ class ConfirmSimulatedCheckout:
             plan_code=session.plan_code,
             now=now,
         )
-        payload = {
+        payload: dict[str, object] = {
             "source": "confirm_simulated",
             "session_id": str(session.id),
             "user_id": str(user.id),
@@ -313,7 +311,7 @@ class HandleSimulatedWebhook:
         self._webhooks = webhooks
         self._clock = clock
 
-    async def execute(self, *, payload: dict) -> dict:
+    async def execute(self, *, payload: dict[str, object]) -> dict[str, object]:
         idempotency_key = payload.get("idempotency_key")
         if not isinstance(idempotency_key, str) or not idempotency_key.strip():
             raise ValidationError("idempotency_key is required")

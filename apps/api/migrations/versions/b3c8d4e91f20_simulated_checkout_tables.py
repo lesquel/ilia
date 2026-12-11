@@ -118,8 +118,7 @@ def upgrade() -> None:
 
     op.execute(
         sa.text(
-            "UPDATE billing.plan SET price_cents = 1999 "
-            "WHERE code = 'pro' AND price_cents IS NULL"
+            "UPDATE billing.plan SET price_cents = 1999 WHERE code = 'pro' AND price_cents IS NULL"
         )
     )
 

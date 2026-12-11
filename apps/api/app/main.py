@@ -40,7 +40,6 @@ from app.features.evaluation.interface.router import router as evaluation_router
 from app.features.forum.interface.dependencies import build_forum_container
 from app.features.forum.interface.router import router as forum_router
 from app.features.health.interface.router import router as health_router
-from app.features.ops.interface.router import router as ops_router
 from app.features.instructor.interface.dependencies import build_instructor_container
 from app.features.instructor.interface.router import router as instructor_router
 from app.features.notifications.interface.dependencies import build_notifications_container
@@ -48,6 +47,7 @@ from app.features.notifications.interface.router import (
     achievements_router,
     notifications_router,
 )
+from app.features.ops.interface.router import router as ops_router
 from app.features.storage.infrastructure.registry import build_storage
 
 

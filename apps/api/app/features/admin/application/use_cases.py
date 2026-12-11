@@ -191,9 +191,7 @@ class GetLlmSpendAlert:
         self._metrics = metrics
         self._pricing = pricing
 
-    async def execute(
-        self, *, since: datetime, threshold_usd: float
-    ) -> LlmSpendAlert:
+    async def execute(self, *, since: datetime, threshold_usd: float) -> LlmSpendAlert:
         totals = build_totals(await self._metrics.usage_totals(since=since), self._pricing)
         triggered = totals.prices_configured and totals.estimated_cost >= threshold_usd
         if not totals.prices_configured:
