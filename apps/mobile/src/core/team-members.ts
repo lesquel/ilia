@@ -6,5 +6,5 @@ export const TEAM_MEMBERS = [
   'Luis Emilio Figueroa Arteaga',
   'Carlos Chile Silva',
   'Bryan Menoscal',
-  'Leopoldo Muñiz Rivas',
+  'Leopoldo Miquel Muñiz Rivas',
 ] as const;
