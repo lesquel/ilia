@@ -6,6 +6,16 @@ export const codeModuleUrl = process.env.EXPO_PUBLIC_CODE_MODULE_URL?.replace(/\
 // Opt-in keeps previous academic setups working with their existing variables.
 export const officialCodeModule = process.env.EXPO_PUBLIC_CODE_MODULE_AUTH_MODE === 'ilia';
 
+// Tailscale assigns tailnet addresses from the CGNAT range 100.64.0.0/10 (100.64.0.0-100.127.255.255).
+// Tailnet traffic is WireGuard-encrypted end to end, so plain HTTP is acceptable there; any other
+// non-local host still requires HTTPS.
+function isTailnetIp(hostname: string): boolean {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(hostname);
+  if (!m) return false;
+  const [a, b, c, d] = m.slice(1).map(Number);
+  return [a, b, c, d].every((n) => n <= 255) && a === 100 && b >= 64 && b <= 127;
+}
+
 export async function openOfficialCodeModule(
   url = codeModuleUrl,
   destination: CodeModuleDestination = {},
@@ -14,7 +24,7 @@ export async function openOfficialCodeModule(
   const path = codeModulePath(destination);
   const target = new URL(url);
   if (target.protocol !== 'https:' && !(target.protocol === 'http:' &&
-      ['localhost', '127.0.0.1'].includes(target.hostname))) {
+      (['localhost', '127.0.0.1'].includes(target.hostname) || isTailnetIp(target.hostname)))) {
     throw new Error('La dirección del módulo debe usar HTTPS.');
   }
   // Check availability before issuing a handoff. No credentials in URLs or storage.

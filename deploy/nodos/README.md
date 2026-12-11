@@ -62,18 +62,19 @@ no carga (la URL firmada responde 206 si el host se resuelve, ver pruebas en el 
 ## Módulo de entregas (servicio 6, opcional)
 
 El módulo de código (`apps/entregas-codigo-victor`, Laravel) corre como sexto servicio en el equipo
-de quien abre la web, en `http://localhost:8010` (cumple la regla https/localhost del botón y comparte
-sitio para las cookies). Todo está apagado si las variables van vacías.
+de quien abre la web, en el puerto 8010 (`http://localhost:8010`, o `http://<IP-tailnet>:8010` para abrir la web desde
+cualquier equipo de la tailnet: el botón acepta http en 100.64.0.0/10, el resto exige https). Todo está apagado si las variables van vacías.
 
 1. API (ambas réplicas): `ILIA_CODE_MODULE_SHARED_SECRET` (32+ bytes, distinto de `ILIA_JWT_SECRET`) y
    `ILIA_CORS_ORIGINS` con `"http://localhost"`; `docker compose up -d`.
 2. Cliente: `EXPO_PUBLIC_CODE_MODULE_URL=http://localhost:8010` y `EXPO_PUBLIC_CODE_MODULE_AUTH_MODE=ilia`
    en `cliente/.env`; `docker compose up -d --build`. Se incrustan al construir.
 3. Módulo: `.env` con `ILIA_API_URL=http://localhost:8080/api/v1` (el proxy), `ILIA_MODULE_SHARED_SECRET`
-   (la misma clave), `ILIA_PRACTICE_ENABLED=true`, `ILIA_WEB_ORIGIN=http://localhost`,
+   (la misma clave), `ILIA_PRACTICE_ENABLED=true`, `ILIA_WEB_ORIGIN=http://100.103.219.81,http://localhost` (lista; la primera se usa en redirecciones),
    `SESSION_SECURE_COOKIE=false`; `composer install`, `php artisan migrate` y
-   `php artisan serve --host 127.0.0.1 --port 8010`.
-4. Abra la web en `http://localhost` (no por la IP de Tailscale).
+   `php artisan serve --host 0.0.0.0 --port 8010` (escucha también en la LAN/tailnet).
+4. Abra la web en `http://100.103.219.81` (tailnet) o `http://localhost`; con la IP tailnet, el cliente
+   se construye con `EXPO_PUBLIC_CODE_MODULE_URL=http://100.103.219.81:8010`.
 
 ## Orden de arranque
 
