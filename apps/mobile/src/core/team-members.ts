@@ -4,7 +4,10 @@
  */
 export const TEAM_MEMBERS = [
   'Luis Emilio Figueroa Arteaga',
-  'Carlos Chile Silva',
-  'Bryan Menoscal',
+  'Carlos Junior Chile Silva',
+  'Bryan Steven Menoscal Santana',
   'Leopoldo Miquel Muñiz Rivas',
 ] as const;
+
+/** Professor of the course. Shown in the app footer. */
+export const COURSE_PROFESSOR = 'Carlos Eduardo Anchundia Betancourt';
