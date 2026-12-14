@@ -1,5 +1,5 @@
 /**
- * Students of group 04 who build ILIA (Integración e Implementación de
+ * Students of group 01 who build ILIA (Integración e Implementación de
  * Software, ULEAM). Shown in the app footer.
  */
 export const TEAM_MEMBERS = [
